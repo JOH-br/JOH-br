@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JOH-br — Grimório & Portfólio Cósmico</title>
+  <style>
+    :root {
+      --bg-space: #070913;
+      --nebula-1: #1d1447;
+      --nebula-2: #0e75b6;
+      --accent: #00f0ff;
+      --paper: #f4f1ea;
+      --ink: #171a26;
+      --muted: #555d73;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: #e6ecff;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(14, 117, 182, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(110, 56, 214, 0.32), transparent 50%),
+        radial-gradient(circle at 50% 90%, rgba(0, 240, 255, 0.14), transparent 55%),
+        var(--bg-space);
+      overflow-x: hidden;
+      padding: 24px;
+    }
+
+    .scene {
+      width: min(960px, 96vw);
+      perspective: 1800px;
+    }
+
+    .book {
+      position: relative;
+      width: 100%;
+      min-height: 540px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-radius: 18px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 240, 255, 0.2);
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cover {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      border-radius: 18px;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transform-origin: left center;
+      transition: transform 1.05s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.6s ease;
+      background:
+        radial-gradient(circle at 70% 25%, rgba(0, 240, 255, 0.28), transparent 40%),
+        radial-gradient(circle at 25% 75%, rgba(168, 85, 247, 0.45), transparent 55%),
+        linear-gradient(135deg, #0b1026 0%, var(--nebula-1) 52%, #091d36 100%);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      backface-visibility: hidden;
+    }
+
+    .book.open .cover {
+      transform: rotateY(-165deg);
+      pointer-events: none;
+    }
+
+    .cover h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.35);
+    }
+
+    .cover-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid rgba(0, 240, 255, 0.5);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .page {
+      background: var(--paper);
+      color: var(--ink);
+      padding: 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      animation: pageFade 0.35s ease;
+    }
+
+    .page.left {
+      border-radius: 18px 0 0 18px;
+      border-right: 2px solid rgba(23, 26, 38, 0.12);
+    }
+
+    .page.right {
+      border-radius: 0 18px 18px 0;
+    }
+
+    @keyframes pageFade {
+      from { opacity: 0.35; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #132238;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .page h2 { margin: 0 0 10px; font-size: 1.5rem; }
+    .page p { margin: 0 0 12px; color: var(--muted); line-height: 1.55; }
+
+    .specs {
+      background: #e9e4d8;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.92rem;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #132238;
+      color: #fff;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid rgba(23, 26, 38, 0.25);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #11182b;
+      color: #fff;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      padding: 12px 16px;
+      border-radius: 10px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 780px) {
+      .book { grid-template-columns: 1fr; }
+      .page.left, .page.right { border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="book" id="book">
+      <section class="cover" id="cover" aria-label="Abrir capa do livro">
+        <div>
+          <span class="tag">EDIÇÃO CÓSMICA • JOH-br</span>
+          <h1>Campo Astral &amp; Projetos</h1>
+          <p style="color:#c8d4f0; max-width:520px; line-height:1.6;">
+            Clique na capa para abrir o livro, explorar bastidores técnicos e navegar pelos sistemas já construídos.
+          </p>
+        </div>
+        <div class="cover-pill">Abrir livro →</div>
+      </section>
+
+      <article class="page left" id="leftPage"></article>
+      <article class="page right" id="rightPage"></article>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const spreads = [
+      {
+        left: {
+          tag: "CAPÍTULO I • QUEM SOU",
+          title: "Engenharia prática & operação",
+          body: "Construo ferramentas sob medida para problemas reais: automação de turnos, apuração financeira e interfaces leves em HTML/JS, Python e planilhas dinâmicas.",
+          spec: "Foco: Supply chain, logística, SQLite local, GUIs em Tkinter e fórmulas orientadas a datas."
+        },
+        right: {
+          tag: "PROJETO 01 • DESKTOP",
+          title: "Buffer Management System",
+          body: "Aplicação desktop em Python (tkinter + sqlite3) para registrar, categorizar e auditar posições de buffer nos turnos T1, T2 e T3.",
+          spec: "Stack: Python, SQLite3, Tkinter • Status: Concluído"
+        }
+      },
+      {
+        left: {
+          tag: "PROJETO 02 • WEB + PLANILHAS",
+          title: "Simulador de Folha & Apuração",
+          body: "Calculadora HTML/JS integrada a pasta de trabalho com abas APURAÇÃO, Dias Trabalhados e Parametros para extras 50%/100%, adicional noturno, DSR e banco de horas.",
+          spec: "Destaques: Reajustes progressivos por data, separação bruto/líquido e testes de rollover."
+        },
+        right: {
+          tag: "CAPÍTULO III • ARQUITETURA",
+          title: "Sem fórmulas engessadas",
+          body: "Tabelas históricas de salários, feriados e escalas alimentam consultas dinâmicas para reduzir manutenção manual mês a mês.",
+          spec: "Dica: Use as setas ← e → do teclado para folhear."
+        }
+      }
+    ];
+
+    let index = 0;
+    const book = document.getElementById("book");
+    const cover = document.getElementById("cover");
+    const leftPage = document.getElementById("leftPage");
+    const rightPage = document.getElementById("rightPage");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function renderSpread() {
+      const s = spreads[index];
+      leftPage.innerHTML = `
+        <div>
+          <span class="tag">${s.left.tag}</span>
+          <h2>${s.left.title}</h2>
+          <p>${s.left.body}</p>
+          <div class="specs">${s.left.spec}</div>
+        </div>
+        <div class="controls">
+          <button class="secondary" id="closeBtn">Fechar capa</button>
+          <button id="prevBtn" ${index === 0 ? "disabled" : ""}>← Anterior</button>
+        </div>
+      `;
+
+      rightPage.innerHTML = `
+        <div>
+          <span class="tag">${s.right.tag}</span>
+          <h2>${s.right.title}</h2>
+          <p>${s.right.body}</p>
+          <div class="specs">${s.right.spec}</div>
+        </div>
+        <div class="controls">
+          <span style="font-size:0.85rem; color:#555d73;">Caderno ${index + 1} / ${spreads.length}</span>
+          <button id="nextBtn" ${index === spreads.length - 1 ? "disabled" : ""}>Próxima →</button>
+        </div>
+      `;
+
+      document.getElementById("closeBtn").onclick = () => {
+        book.classList.remove("open");
+        showToast("Capa fechada");
+      };
+      document.getElementById("prevBtn").onclick = () => {
+        if (index > 0) { index--; renderSpread(); }
+      };
+      document.getElementById("nextBtn").onclick = () => {
+        if (index < spreads.length - 1) { index++; renderSpread(); }
+      };
+    }
+
+    cover.addEventListener("click", () => {
+      book.classList.add("open");
+      showToast("Livro aberto — use ← e → para folhear");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!book.classList.contains("open")) return;
+      if (e.key === "ArrowRight" && index < spreads.length - 1) { index++; renderSpread(); }
+      if (e.key === "ArrowLeft" && index > 0) { index--; renderSpread(); }
+    });
+
+    renderSpread();
+  </script>
+</body>
+</html>
