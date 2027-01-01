@@ -47,6 +47,7 @@
     .status.dourado { color: #ffd98a; }
     .status.verde { color: #2ee59d; }
     .status.vermelho { color: #ff5d6c; }
+    .status.energia { color: #c084fc; }
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(0.85); }
@@ -80,21 +81,166 @@
   <script type="module">
     import * as T from 'three';
 
+    function criarGeradoresDeForma(Q) {
+      const amostraCurva = (pontosControle, total) => {
+        const curva = new T.CatmullRomCurve3(pontosControle, false, 'catmullrom', 0.45);
+        return curva.getPoints(Math.max(1, total - 1));
+      };
+
+      // 1) Busto estilo anime em 3D (cabeça, cabelo/franja, olhos, ombros)
+      const gerarAnime = () => {
+        const pts = [];
+        const add = (arr) => pts.push(...arr);
+
+        // Contorno do rosto e mandíbula
+        add(amostraCurva([
+          new T.Vector3(-0.92, 0.72, 0.12),
+          new T.Vector3(-0.86, -0.18, 0.25),
+          new T.Vector3(-0.42, -0.98, 0.28),
+          new T.Vector3(0, -1.28, 0.32),
+          new T.Vector3(0.42, -0.98, 0.28),
+          new T.Vector3(0.86, -0.18, 0.25),
+          new T.Vector3(0.92, 0.72, 0.12)
+        ], 140));
+
+        // Cabelo / topo / mechas laterais
+        add(amostraCurva([
+          new T.Vector3(-1.18, 0.35, -0.15),
+          new T.Vector3(-1.05, 1.38, 0.05),
+          new T.Vector3(-0.25, 1.92, 0.12),
+          new T.Vector3(0.42, 1.85, 0.1),
+          new T.Vector3(1.12, 1.25, 0.02),
+          new T.Vector3(1.26, 0.15, -0.18)
+        ], 160));
+
+        // Franja diagonal
+        for (let i = 0; i < 6; i++) {
+          const offset = (i - 2.5) * 0.28;
+          add(amostraCurva([
+            new T.Vector3(offset * 0.8, 1.45, 0.24),
+            new T.Vector3(offset * 1.15, 0.62, 0.36),
+            new T.Vector3(offset * 1.35, 0.12, 0.32)
+          ], 26));
+        }
+
+        // Olhos anime
+        [-0.42, 0.42].forEach((ox) => {
+          add(amostraCurva([
+            new T.Vector3(ox - 0.24, 0.06, 0.42),
+            new T.Vector3(ox, 0.22, 0.46),
+            new T.Vector3(ox + 0.24, 0.05, 0.42),
+            new T.Vector3(ox, -0.14, 0.44),
+            new T.Vector3(ox - 0.24, 0.06, 0.42)
+          ], 42));
+        });
+
+        // Ombros e colarinho
+        add(amostraCurva([
+          new T.Vector3(-2.15, -2.25, -0.1),
+          new T.Vector3(-1.35, -1.55, 0.05),
+          new T.Vector3(-0.55, -1.42, 0.12),
+          new T.Vector3(0, -1.85, 0.18),
+          new T.Vector3(0.55, -1.42, 0.12),
+          new T.Vector3(1.35, -1.55, 0.05),
+          new T.Vector3(2.15, -2.25, -0.1)
+        ], 150));
+
+        const out = [];
+        for (let i = 0; i < Q; i++) {
+          const basePt = pts[i % pts.length].clone();
+          basePt.x += (Math.random() - 0.5) * 0.08;
+          basePt.y += (Math.random() - 0.5) * 0.08;
+          basePt.z += (Math.random() - 0.5) * 0.14;
+          out.push(basePt);
+        }
+        return out;
+      };
+
+      // 2) Dragão estilo Wyvern (2 asas, pescoço em S, focinho, chifres, cauda)
+      const gerarWyvern = () => {
+        const pts = [];
+        const add = (arr) => pts.push(...arr);
+
+        // Coluna / pescoço / cabeça / cauda
+        add(amostraCurva([
+          new T.Vector3(0, 0.95, 1.55),   // focinho
+          new T.Vector3(0, 1.25, 0.72),   // crânio
+          new T.Vector3(0, 0.55, 0.15),   // pescoço
+          new T.Vector3(0, -0.15, -0.55), // torso
+          new T.Vector3(0, -0.65, -1.55), // quadril
+          new T.Vector3(0.45, -1.15, -2.55),
+          new T.Vector3(-0.25, -1.55, -3.45) // ponta da cauda
+        ], 220));
+
+        // Chifres / crista
+        [-1, 1].forEach((side) => {
+          add(amostraCurva([
+            new T.Vector3(side * 0.22, 1.32, 0.65),
+            new T.Vector3(side * 0.68, 1.88, -0.05),
+            new T.Vector3(side * 1.05, 2.25, -0.85)
+          ], 45));
+        });
+
+        // Asas de Wyvern (abertas em V com membranas)
+        [-1, 1].forEach((side) => {
+          const bordaAtaque = amostraCurva([
+            new T.Vector3(side * 0.25, 0.08, -0.25),
+            new T.Vector3(side * 1.65, 1.35, -0.45),
+            new T.Vector3(side * 3.15, 1.85, -0.95),
+            new T.Vector3(side * 3.65, 0.85, -1.45)
+          ], 110);
+          add(bordaAtaque);
+
+          // Nervuras da membrana
+          for (let k = 1; k <= 4; k++) {
+            const t = k / 5;
+            const ponta = bordaAtaque[Math.min(bordaAtaque.length - 1, Math.floor(t * (bordaAtaque.length - 1)))];
+            add(amostraCurva([
+              new T.Vector3(side * 0.2, -0.35, -0.75 - t * 0.55),
+              new T.Vector3(ponta.x * 0.82, ponta.y * 0.45 - 0.35, ponta.z - 0.25),
+              ponta.clone()
+            ], 42));
+          }
+        });
+
+        // Patas traseiras recolhidas
+        [-1, 1].forEach((side) => {
+          add(amostraCurva([
+            new T.Vector3(side * 0.35, -0.55, -1.35),
+            new T.Vector3(side * 0.85, -1.25, -1.55),
+            new T.Vector3(side * 0.55, -1.85, -1.15)
+          ], 36));
+        });
+
+        const out = [];
+        for (let i = 0; i < Q; i++) {
+          const p = pts[i % pts.length].clone();
+          p.x += (Math.random() - 0.5) * 0.12;
+          p.y += (Math.random() - 0.5) * 0.12;
+          p.z += (Math.random() - 0.5) * 0.12;
+          out.push(p);
+        }
+        return out;
+      };
+
+      return { gerarAnime, gerarWyvern };
+    }
+
     function criarAvatar(canvas) {
       const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
       const cena = new T.Scene();
-      const cam = new T.PerspectiveCamera(35, 1, 0.1, 60);
+      const cam = new T.PerspectiveCamera(35, 1, 0.1, 80);
       const g = new T.Group();
       const rede = new T.Group();
       cena.add(g);
       g.add(rede);
 
-      const corBase = new T.Color('#8b7cff');
-      const cor = corBase.clone();
+      const cor = new T.Color('#8b7cff');
       const destaque = new T.Color('#27e0c2');
       const ouro = new T.Color('#ffd98a');
       const verde = new T.Color('#2ee59d');
       const vermelho = new T.Color('#ff5d6c');
+      const energiaCor = new T.Color('#c084fc');
 
       const tela = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
       const ctx = tela.getContext('2d');
@@ -111,7 +257,7 @@
         return s;
       };
 
-      // Núcleo
+      // Núcleo original do BIT
       const aura = halo(3.6, 0.35);
       const centro = halo(1.25, 0.95);
       const cristal = new T.LineSegments(
@@ -124,7 +270,6 @@
       );
       g.add(cristal, casca);
 
-      // Rede de saberes
       const N = 90;
       const nos = Array.from({ length: N }, (_, i) => {
         const y = 1 - (2 * (i + 0.5)) / N;
@@ -153,14 +298,12 @@
       );
       rede.add(linhas, pontos);
 
-      // Pulsos
       const pulsos = Array.from({ length: 18 }, (_, i) => ({
         s: halo(0.22, 0.9, rede),
         fase: i / 18,
         par: pares[(i * 29) % pares.length]
       }));
 
-      // Anéis
       const aneis = [[2.05, 1.25, 0], [2.2, 0.5, 0.8], [2.35, 1.9, -0.6]].map(([raio, rx, ry]) => {
         const eixo = new T.Group();
         const anel = new T.Group();
@@ -176,7 +319,6 @@
         return { anel, marcas };
       });
 
-      // Poeira
       const P = 260;
       const base = Array.from({ length: P }, () => [Math.random() * 6.283, 1.7 + Math.random() * 1.1, Math.random() * 5 - 2.5]);
       const geoPo = new T.BufferGeometry();
@@ -184,29 +326,60 @@
       const po = new T.Points(geoPo, new T.PointsMaterial(aditivo({ map: luzTex, size: 0.07, opacity: 0.7 })));
       g.add(po);
 
-      // Nuvem que usa o próprio corpo (nós da rede + partículas extras) para desenhar palavras
+      // Nuvem principal de metamorfose
       const Q = 900;
       const soltos = Array.from({ length: Q }, (_, i) => nos[i % N].clone().multiplyScalar(1.05));
       const nuvem = new T.Points(
-        new T.BufferGeometry().setFromPoints(soltos),
+        new T.BufferGeometry().setFromPoints(soltos.map(v => v.clone())),
         new T.PointsMaterial(aditivo({ map: luzTex, size: 0.14, opacity: 0 }))
       );
       cena.add(nuvem);
+
+      // Nuvem extra para cobertura do dragão + sucção gravitacional
+      const E = 700;
+      const coberturaPos = new Float32Array(E * 3);
+      const coberturaVel = Array.from({ length: E }, () => new T.Vector3());
+      const geoCob = new T.BufferGeometry();
+      geoCob.setAttribute('position', new T.BufferAttribute(coberturaPos, 3));
+      const cobertura = new T.Points(
+        geoCob,
+        new T.PointsMaterial(aditivo({ map: luzTex, size: 0.16, opacity: 0, color: energiaCor }))
+      );
+      cena.add(cobertura);
+
+      // Bola de energia de matéria (carga na boca -> disparo no centro)
+      const bolaEnergia = new T.Mesh(
+        new T.SphereGeometry(0.22, 24, 24),
+        new T.MeshBasicMaterial(aditivo({ color: '#e879f9', opacity: 0 }))
+      );
+      const auraBola = new T.Sprite(new T.SpriteMaterial(aditivo({ map: luzTex, color: '#27e0c2', opacity: 0 })));
+      bolaEnergia.add(auraBola);
+      cena.add(bolaEnergia);
+
+      const { gerarAnime, gerarWyvern } = criarGeradoresDeForma(Q);
+      const formaAnime = gerarAnime();
+      const formaWyvern = gerarWyvern();
 
       let alvos = soltos;
       let ate = 0;
       let mistura = 0;
       let pulo = 0;
       let pulsoTimer = 0;
-      let corPulso = null;
       let energia = 0;
       let antes = 0;
       let giro = 0;
       let fluxo = 0;
+      let giroExtra = 0;
+      let risadaAmp = 0;
+      let modoCena = null; // null | 'anime' | 'risada' | 'wyvern' | 'carga' | 'disparo' | 'cobertura' | 'succao'
+      let etapaTempo = 0;
+      let coberturaAtiva = 0;
+      let succaoAtiva = false;
+      let onStatusChange = null;
 
       const aplicarCores = (pulso) => {
-        const principal = pulso === 'vermelho' ? vermelho : pulso === 'verde' ? verde : pulso === 'dourado' ? ouro : cor;
-        const luz = pulso === 'dourado' ? ouro : pulso === 'verde' ? verde : pulso === 'vermelho' ? vermelho : destaque;
+        const principal = pulso === 'vermelho' ? vermelho : pulso === 'verde' ? verde : pulso === 'dourado' ? ouro : pulso === 'energia' ? energiaCor : cor;
+        const luz = pulso === 'dourado' ? ouro : pulso === 'verde' ? verde : pulso === 'vermelho' ? vermelho : pulso === 'energia' ? destaque : destaque;
         [aura, casca, linhas].forEach(o => o.material.color.copy(principal));
         [centro, cristal, pontos, po, ...pulsos.map(p => p.s)].forEach(o => o.material.color.copy(luz));
         aneis.forEach(a => {
@@ -242,6 +415,92 @@
         ate = performance.now() + segundos * 1000;
       }
 
+      const semearCobertura = () => {
+        for (let i = 0; i < E; i++) {
+          const baseW = formaWyvern[i % formaWyvern.length];
+          coberturaPos[i * 3] = baseW.x + (Math.random() - 0.5) * 2.2;
+          coberturaPos[i * 3 + 1] = baseW.y + (Math.random() - 0.5) * 2.2;
+          coberturaPos[i * 3 + 2] = baseW.z + (Math.random() - 0.5) * 2.2;
+          coberturaVel[i].set(0, 0, 0);
+        }
+        geoCob.attributes.position.needsUpdate = true;
+      };
+
+      function sequenciaAnimeWyvern() {
+        const setFase = (label, classe) => {
+          if (onStatusChange) onStatusChange(label, classe);
+        };
+
+        modoCena = 'anime';
+        etapaTempo = 0;
+        succaoAtiva = false;
+        alvos = formaAnime;
+        ate = performance.now() + 18000;
+        aplicarCores('dourado');
+        setFase('forma anime', 'dourado');
+
+        setTimeout(() => {
+          if (!modoCena) return;
+          modoCena = 'risada';
+          risadaAmp = 1;
+          pulo = 1;
+          setFase('risada anime', 'dourado');
+        }, 2100);
+
+        setTimeout(() => {
+          if (!modoCena) return;
+          modoCena = 'wyvern';
+          giroExtra = 18;
+          alvos = formaWyvern;
+          aplicarCores('energia');
+          setFase('wyvern 3d', 'energia');
+        }, 3600);
+
+        setTimeout(() => {
+          if (!modoCena) return;
+          modoCena = 'carga';
+          etapaTempo = 0;
+          setFase('carregando matéria', 'energia');
+        }, 5600);
+
+        setTimeout(() => {
+          if (!modoCena) return;
+          modoCena = 'disparo';
+          etapaTempo = 0;
+          setFase('pulso de matéria', 'vermelho');
+          aplicarCores('vermelho');
+        }, 7300);
+
+        setTimeout(() => {
+          if (!modoCena) return;
+          modoCena = 'cobertura';
+          etapaTempo = 0;
+          coberturaAtiva = 1;
+          semearCobertura();
+          setFase('cobertura de partículas', 'energia');
+        }, 8200);
+
+        setTimeout(() => {
+          if (!modoCena) return;
+          modoCena = 'succao';
+          etapaTempo = 0;
+          succaoAtiva = true;
+          setFase('puxando ao núcleo', 'dourado');
+        }, 9700);
+
+        setTimeout(() => {
+          modoCena = null;
+          succaoAtiva = false;
+          coberturaAtiva = 0;
+          bolaEnergia.material.opacity = 0;
+          auraBola.material.opacity = 0;
+          alvos = soltos;
+          ate = 0;
+          aplicarCores(null);
+          setFase('ouvindo', '');
+        }, 11500);
+      }
+
       const olhar = { x: 0, y: 0 };
       addEventListener('pointermove', e => {
         olhar.x = e.clientX / innerWidth - 0.5;
@@ -252,12 +511,13 @@
         estado: 'ouvindo',
         volume: () => (api.estado === 'falando' ? 0.08 + Math.random() * 0.07 : 0),
         piscar(tipo) {
-          corPulso = tipo; // 'dourado' | 'verde' | 'vermelho'
           pulsoTimer = 1.25;
           pulo = 1;
           aplicarCores(tipo);
         },
-        formar
+        formar,
+        sequenciaAnimeWyvern,
+        setStatusCallback(cb) { onStatusChange = cb; }
       };
 
       r.setAnimationLoop(ms => {
@@ -271,8 +531,10 @@
         r.setPixelRatio(devicePixelRatio);
         r.setSize(w, h, false);
         cam.aspect = w / h;
-        cam.position.z = Math.max(8.6, 7.9 / cam.aspect);
+        cam.position.z = Math.max(8.8, 8.2 / cam.aspect);
         cam.updateProjectionMatrix();
+
+        etapaTempo += dt;
 
         const voz = Math.min(1, api.volume() * 7);
         const ativo = api.estado !== 'offline';
@@ -285,7 +547,17 @@
         const respira = 1 + Math.sin(t * 1.3) * 0.025 + (api.estado === 'ouvindo' ? Math.sin(t * 4) * 0.02 - 0.05 : voz * 0.09);
         rede.scale.setScalar(respira);
 
-        g.position.y = Math.sin(t * 0.9) * 0.08;
+        if (giroExtra > 0.01) {
+          nuvem.rotation.y += giroExtra * dt;
+          giroExtra *= Math.pow(0.18, dt);
+        } else {
+          nuvem.rotation.y += (0 - nuvem.rotation.y) * 0.04;
+        }
+
+        const tremorRisada = risadaAmp > 0 ? Math.sin(t * 48) * 0.08 * risadaAmp : 0;
+        risadaAmp = Math.max(0, risadaAmp - dt * 0.85);
+
+        g.position.y = Math.sin(t * 0.9) * 0.08 + tremorRisada;
         g.rotation.y += (olhar.x * 0.6 - g.rotation.y) * 0.05;
         g.rotation.x += (olhar.y * 0.35 - g.rotation.x) * 0.05;
 
@@ -309,8 +581,12 @@
         const pos = geoPo.attributes.position;
         base.forEach(([ang, raio, y0], i) => {
           const a = ang + t * (0.08 + (i % 5) * 0.012);
-          const y = ((y0 + 2.5 + t * (0.08 + energia * 0.2)) % 5) - 2.5;
-          const d = raio * (api.estado === 'ouvindo' ? 0.85 : 1);
+          let y = ((y0 + 2.5 + t * (0.08 + energia * 0.2)) % 5) - 2.5;
+          let d = raio * (api.estado === 'ouvindo' ? 0.85 : 1);
+          if (succaoAtiva) {
+            d *= 0.25;
+            y *= 0.25;
+          }
           pos.setXYZ(i, Math.cos(a) * d, y, Math.sin(a) * d);
         });
         pos.needsUpdate = true;
@@ -323,27 +599,81 @@
         }
         if (pulsoTimer > 0) {
           pulsoTimer -= dt;
-          if (pulsoTimer <= 0) {
-            corPulso = null;
-            aplicarCores(null);
+          if (pulsoTimer <= 0 && !modoCena) aplicarCores(null);
+        }
+
+        // Bola de energia na boca do wyvern -> disparo no centro
+        if (modoCena === 'carga') {
+          const prog = Math.min(1, etapaTempo / 1.65);
+          bolaEnergia.position.set(0, 0.92 + tremorRisada, 2.05 + prog * 0.45);
+          const escala = 0.25 + prog * 2.6;
+          bolaEnergia.scale.setScalar(escala);
+          auraBola.scale.setScalar(3.2 * escala);
+          bolaEnergia.material.opacity = 0.85;
+          auraBola.material.opacity = 0.8;
+        } else if (modoCena === 'disparo') {
+          const prog = Math.min(1, etapaTempo / 0.85);
+          bolaEnergia.position.lerpVectors(new T.Vector3(0, 0.95, 2.4), new T.Vector3(0, 0, 0), prog);
+          const escala = 2.85 + prog * 4.5;
+          bolaEnergia.scale.setScalar(escala);
+          auraBola.scale.setScalar(4.0 * escala);
+          bolaEnergia.material.opacity = 1 - prog * 0.35;
+          auraBola.material.opacity = 1 - prog * 0.35;
+        } else {
+          bolaEnergia.material.opacity += (0 - bolaEnergia.material.opacity) * 0.15;
+          auraBola.material.opacity += (0 - auraBola.material.opacity) * 0.15;
+        }
+
+        // Cobertura e sucção gravitacional
+        if (coberturaAtiva > 0) {
+          const pArr = geoCob.attributes.position.array;
+          for (let i = 0; i < E; i++) {
+            const ix = i * 3;
+            const px = pArr[ix];
+            const py = pArr[ix + 1];
+            const pz = pArr[ix + 2];
+            if (succaoAtiva) {
+              coberturaVel[i].x += (-px * 4.5) * dt;
+              coberturaVel[i].y += (-py * 4.5) * dt;
+              coberturaVel[i].z += (-pz * 4.5) * dt;
+              coberturaVel[i].multiplyScalar(0.92);
+              pArr[ix] += coberturaVel[i].x * dt;
+              pArr[ix + 1] += coberturaVel[i].y * dt;
+              pArr[ix + 2] += coberturaVel[i].z * dt;
+            } else {
+              const target = formaWyvern[i % formaWyvern.length];
+              pArr[ix] += (target.x * 1.15 - px) * 0.08;
+              pArr[ix + 1] += (target.y * 1.15 - py) * 0.08;
+              pArr[ix + 2] += (target.z * 1.15 - pz) * 0.08;
+            }
           }
+          geoCob.attributes.position.needsUpdate = true;
+          cobertura.material.opacity = succaoAtiva ? Math.max(0, 0.9 - etapaTempo * 0.45) : 0.82;
+        } else {
+          cobertura.material.opacity = 0;
         }
 
         const formado = ms < ate;
-        mistura += ((formado ? 1 : 0) - mistura) * 0.075;
+        mistura += ((formado ? 1 : 0) - mistura) * 0.085;
         const onde = nuvem.geometry.attributes.position;
         soltos.forEach((s, i) => {
-          const d = formado ? alvos[i] : s;
-          const k = 0.045 + (i % 7) * 0.012;
-          onde.setXYZ(i, onde.getX(i) + (d.x - onde.getX(i)) * k, onde.getY(i) + (d.y - onde.getY(i)) * k, onde.getZ(i) + (d.z - onde.getZ(i)) * k);
+          const d = succaoAtiva ? s : (formado ? alvos[i] : s);
+          const k = succaoAtiva ? 0.14 : (0.055 + (i % 7) * 0.014);
+          onde.setXYZ(
+            i,
+            onde.getX(i) + (d.x - onde.getX(i)) * k,
+            onde.getY(i) + (d.y - onde.getY(i)) * k,
+            onde.getZ(i) + (d.z - onde.getZ(i)) * k
+          );
         });
         onde.needsUpdate = true;
         nuvem.material.opacity = mistura;
         nuvem.material.color.copy(centro.material.color);
 
-        // O corpo principal recolhe suavemente enquanto forma o texto com o próprio material
-        g.scale.setScalar(1 - mistura * 0.72);
-        g.position.z = -mistura * 3.2;
+        // Retorno do corpo original do BIT
+        const escalaNucleo = succaoAtiva ? Math.min(1, 0.35 + etapaTempo * 0.45) : (1 - mistura * 0.82);
+        g.scale.setScalar(escalaNucleo);
+        g.position.z = succaoAtiva ? 0 : (-mistura * 3.5);
 
         r.render(cena, cam);
       });
@@ -356,24 +686,29 @@
     const statusEl = document.getElementById('status-label');
     const textEl = document.getElementById('bit-text');
 
+    avatar.setStatusCallback((label, classe) => {
+      statusEl.className = classe ? `status ${classe}` : 'status';
+      statusEl.textContent = label;
+    });
+
     const mensagens = [
       {
-        text: 'Eu sou o BIT. Sintetizo a jornada de Johnatas Dias dos Santos: operação logística de alta cadência no T3 em Guarulhos, automação com Python, SQLite e Apps Script, e arquitetura de dados.',
+        text: 'Eu sou o BIT. Sintetizo a jornada de Johnatas Dias dos Santos: operação logística no T3 em Guarulhos, automação com Python, SQLite e Apps Script, e arquitetura de dados.',
         tag: 'BIT',
         pulso: 'dourado'
       },
       {
-        text: 'Ele atua entre o chão de fábrica e o código — liderando rotinas de COP, RP e EHA/RTS, além de construir painéis e bots que transformam dados brutos em decisão.',
+        text: 'Entre o chão de fábrica e o código, ele conecta COP, RP e EHA/RTS a painéis e bots que transformam dados em decisão.',
         tag: 'SP24',
         pulso: 'verde'
       },
       {
-        text: 'Em formação dupla em Administração e Engenharia de Dados, com horizonte até 2030 em pós-graduações e MBAs, e Mestrado em Estatística Avançada em 2032.',
+        text: 'Em Administração e Engenharia de Dados, com pós-graduações e MBAs até 2030, e Mestrado em Estatística Avançada em 2032.',
         tag: '2032',
         pulso: 'dourado'
       },
       {
-        text: 'Modo de diagnóstico ativo: gargalos, desvios de plano versus real e falhas de fluxo entram no radar vermelho antes de virarem impacto operacional.',
+        text: 'No radar vermelho: desvios de plano versus real e gargalos de fluxo antes de virarem impacto operacional.',
         tag: 'ALERTA',
         pulso: 'vermelho'
       }
@@ -389,53 +724,28 @@
     let passoClique = 0;
     let captionTimer = null;
 
-    function escolherVozNeural() {
-      if (!('speechSynthesis' in window)) return null;
-      const vozes = speechSynthesis.getVoices();
-      const ptBR = vozes.filter(v => /pt[-_]BR/i.test(v.lang));
-      if (!ptBR.length) return null;
-      return (
-        ptBR.find(v => /natural|neural|online|francisca|antonio|thalita|juliana/i.test(v.name)) ||
-        ptBR.find(v => /google/i.test(v.name)) ||
-        ptBR[0]
-      );
-    }
-
     function falar(texto, duracaoFallback = 4200) {
       textEl.textContent = texto;
       textEl.classList.add('visible');
       clearTimeout(captionTimer);
-
       avatar.estado = 'falando';
-      statusEl.textContent = 'transmitindo';
-
       const encerrar = () => {
         avatar.estado = 'ouvindo';
-        statusEl.className = 'status';
-        statusEl.textContent = 'ouvindo';
-        captionTimer = setTimeout(() => textEl.classList.remove('visible'), 3500);
+        captionTimer = setTimeout(() => textEl.classList.remove('visible'), 3200);
       };
-
       if ('speechSynthesis' in window) {
         speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(texto);
         utter.lang = 'pt-BR';
         utter.rate = 1.02;
         utter.pitch = 0.96;
-        const voz = escolherVozNeural();
-        if (voz) utter.voice = voz;
         utter.onend = encerrar;
         utter.onerror = encerrar;
         speechSynthesis.speak(utter);
-        captionTimer = setTimeout(encerrar, Math.max(duracaoFallback, texto.length * 75));
+        captionTimer = setTimeout(encerrar, Math.max(duracaoFallback, texto.length * 70));
       } else {
         captionTimer = setTimeout(encerrar, duracaoFallback);
       }
-    }
-
-    if ('speechSynthesis' in window) {
-      speechSynthesis.getVoices();
-      speechSynthesis.onvoiceschanged = () => escolherVozNeural();
     }
 
     // Ao entrar: escreve "BIT" com o próprio corpo 3D
@@ -444,26 +754,35 @@
     statusEl.className = 'status dourado';
     textEl.textContent = mensagens[0].text;
     textEl.classList.add('visible');
-    setTimeout(() => {
-      avatar.estado = 'ouvindo';
+    captionTimer = setTimeout(() => {
       statusEl.className = 'status';
       statusEl.textContent = 'ouvindo';
-      captionTimer = setTimeout(() => textEl.classList.remove('visible'), 4000);
+      textEl.classList.remove('visible');
     }, 4200);
 
-    // Clique direto no corpo 3D alterna animações + piscadas (dourado, verde, vermelho)
+    // Clique simples: ciclo de pulsos/transmissões
     canvas.addEventListener('click', () => {
       const atual = cicloCliques[passoClique % cicloCliques.length];
       passoClique++;
-
       statusEl.className = `status ${atual.pulso}`;
       statusEl.textContent = atual.label;
-
       avatar.piscar(atual.pulso);
       avatar.formar(atual.tag, 3.4);
+      falar(mensagens[atual.msgIndex].text, 4200);
+    });
 
-      const msg = mensagens[atual.msgIndex];
-      falar(msg.text, 4200);
+    // Duplo clique ou tecla W: sequência Anime -> Risada -> Wyvern -> Carga -> Disparo -> Cobertura -> Sucção -> BIT
+    canvas.addEventListener('dblclick', () => {
+      textEl.textContent = 'Sequência de metamorfose: Anime → Risada → Wyvern → Matéria → Sucção → BIT.';
+      textEl.classList.add('visible');
+      avatar.sequenciaAnimeWyvern();
+    });
+    addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'w') {
+        textEl.textContent = 'Sequência de metamorfose: Anime → Risada → Wyvern → Matéria → Sucção → BIT.';
+        textEl.classList.add('visible');
+        avatar.sequenciaAnimeWyvern();
+      }
     });
   </script>
 </body>
