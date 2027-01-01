@@ -19,7 +19,7 @@
 <div align="center">
   <br/>
   <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=html,css,js,ts,kotlin,py,sqlite,powershell&perline=8" alt="Ícones de HTML5, CSS3, JavaScript, TypeScript, Kotlin, Python, SQL e PowerShell" />
+    <img src="https://skillicons.dev/icons?i=html,css,js,ts,kotlin,py,sqlite,powershell,threejs,vue,react,nodejs&perline=12" alt="Ícones de tecnologias" />
   </a>
   <br/><br/>
 </div>
@@ -33,6 +33,24 @@
   <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
   <img src="https://img.shields.io/badge/SQL-4479A1?style=for-the-badge&logo=postgresql&logoColor=white" alt="SQL"/>
   <img src="https://img.shields.io/badge/PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white" alt="PowerShell"/>
+  <br/>
+  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=three.js&logoColor=white" alt="Three.js"/>
+  <img src="https://img.shields.io/badge/Vue.js-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white" alt="Vue.js"/>
+  <img src="https://img.shields.io/badge/React.js-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React.js"/>
+  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js"/>
+</div>
+
+---
+
+### 🤖 Inteligência Artificial & Engenharia de Prompt
+
+<div align="center">
+  <img src="https://img.shields.io/badge/Engenharia_de_Prompt-1A1B27?style=for-the-badge&logo=openai&logoColor=white" alt="Engenharia de Prompt"/>
+  <img src="https://img.shields.io/badge/Claude-D97757?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude"/>
+  <img src="https://img.shields.io/badge/Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini"/>
+  <img src="https://img.shields.io/badge/GitHub_Copilot-000000?style=for-the-badge&logo=githubcopilot&logoColor=white" alt="GitHub Copilot"/>
+  <img src="https://img.shields.io/badge/ChatGPT-74aa9c?style=for-the-badge&logo=openai&logoColor=white" alt="ChatGPT"/>
+  <img src="https://img.shields.io/badge/++_%26_Mais-0E75B6?style=for-the-badge" alt="++"/>
 </div>
 
 ---
@@ -40,8 +58,8 @@
 ### 📊 Métricas do GitHub
 
 <div align="center">
-  <img height="180em" src="https://github-readme-stats.vercel.app/api?username=JOH-br&show_icons=true&theme=tokyonight&include_all_commits=true&count_private=true&locale=pt-br&border_radius=10"/>
-  <img height="180em" src="https://github-readme-stats.vercel.app/api/top-langs/?username=JOH-br&layout=compact&langs_count=8&theme=tokyonight&locale=pt-br&border_radius=10"/>
+  <img height="180em" src="https://github-readme-stats-fast.vercel.app/api?username=JOH-br&show_icons=true&theme=tokyonight&include_all_commits=true&count_private=true&locale=pt-br&border_radius=10" alt="GitHub Stats"/>
+  <img height="180em" src="https://github-readme-stats-fast.vercel.app/api/top-langs/?username=JOH-br&layout=compact&langs_count=8&theme=tokyonight&locale=pt-br&border_radius=10" alt="Top Linguagens"/>
 </div>
 
 <br/>
