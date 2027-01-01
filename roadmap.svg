@@ -1,21 +1,68 @@
-<svg width="850" height="440" viewBox="0 0 850 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="960" height="580" viewBox="0 0 960 580" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="850" y2="440" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0b0f19" />
-      <stop offset="100%" stop-color="#131a2e" />
+    <linearGradient id="bg" x1="0" y1="0" x2="960" y2="580" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b0d1f" />
+      <stop offset="50%" stop-color="#0f1229" />
+      <stop offset="100%" stop-color="#0a0c1a" />
     </linearGradient>
-    <linearGradient id="progressLine" x1="60" y1="0" x2="790" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00f0ff" />
-      <stop offset="35%" stop-color="#7f52ff" />
-      <stop offset="100%" stop-color="#2a334d" />
-    </linearGradient>
-    <radialGradient id="bitCore" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#00f0ff" stop-opacity="1" />
-      <stop offset="40%" stop-color="#7f52ff" stop-opacity="0.7" />
-      <stop offset="100%" stop-color="#0b0f19" stop-opacity="0" />
+
+    
+    <radialGradient id="bitCoreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00f5ff" stop-opacity="0.95" />
+      <stop offset="35%" stop-color="#00d4ff" stop-opacity="0.5" />
+      <stop offset="70%" stop-color="#5b3bff" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#0b0d1f" stop-opacity="0" />
     </radialGradient>
+
+    
+    <radialGradient id="orbNode" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#80ffea" />
+      <stop offset="40%" stop-color="#00e5cc" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#00e5cc" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="gradAdm" x1="90" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00f0ff" />
+      <stop offset="65%" stop-color="#00a8ff" />
+      <stop offset="66%" stop-color="#00a8ff" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#00a8ff" stop-opacity="0.18" />
+    </linearGradient>
+
+    <linearGradient id="gradEng" x1="90" y1="0" x2="450" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7f52ff" />
+      <stop offset="50%" stop-color="#b47eff" />
+      <stop offset="51%" stop-color="#b47eff" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#b47eff" stop-opacity="0.18" />
+    </linearGradient>
+
+    <linearGradient id="gradLog" x1="360" y1="0" x2="540" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.22" />
+    </linearGradient>
+
+    <linearGradient id="gradLean" x1="360" y1="0" x2="540" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.22" />
+    </linearGradient>
+
+    <linearGradient id="gradCiber" x1="450" y1="0" x2="540" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.25" />
+    </linearGradient>
+
+    <linearGradient id="gradCD" x1="450" y1="0" x2="540" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9b6bff" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#00f0ff" stop-opacity="0.45" />
+    </linearGradient>
+
+    <linearGradient id="gradMestrado" x1="540" y1="0" x2="720" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0.28" />
+    </linearGradient>
+
     <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="4" result="coloredBlur" />
+      <feGaussianBlur stdDeviation="3" result="coloredBlur" />
       <feMerge>
         <feMergeNode in="coloredBlur" />
         <feMergeNode in="SourceGraphic" />
@@ -24,80 +71,173 @@
   </defs>
 
   
-  <rect width="850" height="440" rx="16" fill="url(#bg)" stroke="#1f2a44" stroke-width="2" />
+  <rect width="960" height="580" rx="16" fill="url(#bg)" stroke="#1f274d" stroke-width="2" />
 
   
-  <g transform="translate(80, 75)">
-    <circle cx="0" cy="0" r="45" fill="url(#bitCore)">
-      <animate attributeName="r" values="40;50;40" dur="4s" repeatCount="indefinite" />
+  <g transform="translate(86, 68)">
+    
+    <circle cx="0" cy="0" r="46" fill="url(#bitCoreGlow)">
+      <animate attributeName="r" values="42;50;42" dur="4s" repeatCount="indefinite" />
     </circle>
-    <circle cx="0" cy="0" r="24" stroke="#00f0ff" stroke-width="1.2" stroke-dasharray="4 4" fill="none">
-      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="12s" repeatCount="indefinite" />
-    </circle>
-    <circle cx="0" cy="0" r="14" stroke="#7f52ff" stroke-width="1.5" stroke-dasharray="6 3" fill="none">
-      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="8s" repeatCount="indefinite" />
-    </circle>
-    <polygon points="0,-8 7,0 0,8 -7,0" fill="#00f0ff" filter="url(#glow)" />
+
+    
+    <g stroke="#6a5acd" stroke-width="0.6" stroke-opacity="0.55" fill="none">
+      <polygon points="0,-28 24,-14 24,14 0,28 -24,14 -24,-14" />
+      <polygon points="0,-28 16,-8 24,14 0,18 -24,14 -16,-8" />
+      <line x1="0" y1="-28" x2="0" y2="28" />
+      <line x1="-24" y1="-14" x2="24" y2="14" />
+      <line x1="24" y1="-14" x2="-24" y2="14" />
+      <line x1="-16" y1="-8" x2="16" y2="-8" />
+      <line x1="-24" y1="14" x2="24" y2="14" />
+      <line x1="-24" y1="-14" x2="0" y2="18" />
+      <line x1="24" y1="-14" x2="0" y2="18" />
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="28s" repeatCount="indefinite" />
+    </g>
+
+    
+    <g fill="#00f5cc">
+      <circle cx="0" cy="-28" r="1.4" />
+      <circle cx="24" cy="-14" r="1.4" />
+      <circle cx="24" cy="14" r="1.3" />
+      <circle cx="0" cy="28" r="1.4" />
+      <circle cx="-24" cy="14" r="1.3" />
+      <circle cx="-24" cy="-14" r="1.4" />
+      <circle cx="16" cy="-8" r="1.2" opacity="0.8" />
+      <circle cx="-16" cy="-8" r="1.2" opacity="0.8" />
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="28s" repeatCount="indefinite" />
+    </g>
+
+    
+    
+    <g transform="rotate(-24)">
+      <ellipse cx="0" cy="0" rx="46" ry="15" stroke="#8b7bff" stroke-width="1" stroke-opacity="0.7" fill="none" />
+      <circle cx="46" cy="0" r="5" fill="url(#orbNode)" />
+      <circle cx="46" cy="0" r="1.8" fill="#ffffff" />
+      <circle cx="-32" cy="-11" r="4" fill="url(#orbNode)" />
+      <circle cx="-32" cy="-11" r="1.4" fill="#a8fff0" />
+    </g>
+    
+    <g transform="rotate(32)">
+      <ellipse cx="0" cy="0" rx="46" ry="15" stroke="#7c6cff" stroke-width="1" stroke-opacity="0.65" fill="none" />
+      <circle cx="-46" cy="0" r="5" fill="url(#orbNode)" />
+      <circle cx="-46" cy="0" r="1.8" fill="#ffffff" />
+      <circle cx="24" cy="13" r="4" fill="url(#orbNode)" />
+      <circle cx="24" cy="13" r="1.4" fill="#a8fff0" />
+    </g>
+    
+    <g transform="rotate(4)">
+      <ellipse cx="0" cy="0" rx="48" ry="12" stroke="#9d8dff" stroke-width="0.9" stroke-opacity="0.55" fill="none" />
+      <circle cx="38" cy="-7" r="4.5" fill="url(#orbNode)" />
+      <circle cx="38" cy="-7" r="1.5" fill="#ffffff" />
+    </g>
+
+    
+    <g stroke="#00f5ff" stroke-width="1.2" fill="#00d4ff" fill-opacity="0.14" filter="url(#glow)">
+      <polygon points="0,-16 14,-7 14,7 0,16 -14,7 -14,-7" />
+      <polygon points="0,-16 8,2 0,16 -8,2" fill="#00f5ff" fill-opacity="0.22" />
+      <line x1="-14" y1="-7" x2="14" y2="7" />
+      <line x1="14" y1="-7" x2="-14" y2="7" />
+      <line x1="0" y1="-16" x2="0" y2="16" />
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="18s" repeatCount="indefinite" />
+    </g>
+    <circle cx="0" cy="0" r="4" fill="#b8ffff" filter="url(#glow)" />
   </g>
 
-  <text x="145" y="65" font-family="Segoe UI, Ubuntu, sans-serif" font-size="20" font-weight="bold" fill="#00f0ff">BIT — Campo Astral de Sabedoria Unificada</text>
-  <text x="145" y="88" font-family="Segoe UI, Ubuntu, sans-serif" font-size="13" fill="#c9d1d9">"Eu sintetizo o caminho de Johnatas: da lógica de código e dados à excelência estratégica."</text>
-  <text x="145" y="106" font-family="Segoe UI, Ubuntu, sans-serif" font-size="11" fill="#7f52ff">Clique neste banner no README para abrir a versão interativa em Three.js</text>
+  <text x="155" y="58" font-family="Segoe UI, Ubuntu, sans-serif" font-size="20" font-weight="bold" fill="#00f0ff">BIT — Campo Astral de Sabedoria Unificada</text>
+  <text x="155" y="81" font-family="Segoe UI, Ubuntu, sans-serif" font-size="13" fill="#c9d1d9">"Eu sintetizo o caminho de Johnatas: da lógica de código e dados à excelência estratégica."</text>
+  <text x="155" y="99" font-family="Segoe UI, Ubuntu, sans-serif" font-size="11" fill="#8b7bff">Clique neste banner no README para abrir a versão interativa em Three.js</text>
 
   
-  <line x1="40" y1="130" x2="810" y2="130" stroke="#1f2a44" stroke-width="1" />
+  <line x1="40" y1="126" x2="920" y2="126" stroke="#1f274d" stroke-width="1" />
 
   
-  <text x="45" y="162" font-family="Segoe UI, Ubuntu, sans-serif" font-size="14" font-weight="bold" fill="#ffffff" letter-spacing="1.5">LINHA DO TEMPO ACADÊMICA &amp; EVOLUÇÃO</text>
+  <text x="45" y="156" font-family="Segoe UI, Ubuntu, sans-serif" font-size="13.5" font-weight="bold" fill="#ffffff" letter-spacing="1.5">LINHA DO TEMPO ACADÊMICA &amp; RAMIFICAÇÕES (2025 → 2032)</text>
 
   
-  <line x1="80" y1="220" x2="770" y2="220" stroke="#25304c" stroke-width="6" stroke-linecap="round" />
+  <g stroke="#283154" stroke-width="1" stroke-dasharray="3 4">
+    <line x1="90" y1="175" x2="90" y2="485" />
+    <line x1="180" y1="175" x2="180" y2="485" />
+    <line x1="270" y1="175" x2="270" y2="485" stroke="#00f0ff" stroke-opacity="0.6" stroke-dasharray="none" stroke-width="1.5" />
+    <line x1="360" y1="175" x2="360" y2="485" />
+    <line x1="450" y1="175" x2="450" y2="485" />
+    <line x1="540" y1="175" x2="540" y2="485" />
+    <line x1="630" y1="175" x2="630" y2="485" />
+    <line x1="720" y1="175" x2="720" y2="485" />
+  </g>
+
   
+  <rect x="234" y="162" width="72" height="17" rx="8.5" fill="#0f2b3a" stroke="#00f0ff" stroke-width="1" />
+  <text x="270" y="174" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" font-weight="bold" fill="#00f0ff">HOJE • 2027</text>
+
   
-  <line x1="80" y1="220" x2="290" y2="220" stroke="url(#progressLine)" stroke-width="6" stroke-linecap="round" filter="url(#glow)">
-    <animate attributeName="x2" from="80" to="290" dur="1.8s" fill="freeze" />
+  <line x1="90" y1="488" x2="720" y2="488" stroke="#324061" stroke-width="1.5" />
+  <g font-family="Segoe UI, sans-serif" font-size="10.5" fill="#8b9dc3" text-anchor="middle">
+    <line x1="90" y1="483" x2="90" y2="493" stroke="#00f0ff" stroke-width="1.5" /><text x="90" y="508">2025</text>
+    <line x1="180" y1="483" x2="180" y2="493" stroke="#00f0ff" stroke-width="1.5" /><text x="180" y="508">2026</text>
+    <line x1="270" y1="481" x2="270" y2="495" stroke="#00f0ff" stroke-width="2" /><text x="270" y="508" fill="#00f0ff" font-weight="bold">2027</text>
+    <line x1="360" y1="483" x2="360" y2="493" stroke="#53658a" stroke-width="1.5" /><text x="360" y="508">2028</text>
+    <line x1="450" y1="483" x2="450" y2="493" stroke="#53658a" stroke-width="1.5" /><text x="450" y="508">2029</text>
+    <line x1="540" y1="483" x2="540" y2="493" stroke="#53658a" stroke-width="1.5" /><text x="540" y="508">2030</text>
+    <line x1="630" y1="483" x2="630" y2="493" stroke="#53658a" stroke-width="1.5" /><text x="630" y="508">2031</text>
+    <line x1="720" y1="483" x2="720" y2="493" stroke="#53658a" stroke-width="1.5" /><text x="720" y="508">2032</text>
+  </g>
+
+  
+  <line x1="90" y1="225" x2="360" y2="225" stroke="url(#gradAdm)" stroke-width="5" stroke-linecap="round" />
+  <line x1="90" y1="225" x2="270" y2="225" stroke="#00f0ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
+    <animate attributeName="x2" from="90" to="270" dur="1.4s" fill="freeze" />
   </line>
+  <circle cx="360" cy="225" r="8" fill="#0b0d1f" stroke="#00f0ff" stroke-width="2.5" filter="url(#glow)" />
+  <circle cx="360" cy="225" r="3" fill="#00f0ff" />
+  <text x="180" y="213" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold" fill="#e6edf3">Bacharelado em Administração</text>
+  <text x="180" y="242" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#00f0ff">DEZ / 2028 • 50% concluído</text>
 
   
-  <circle cx="190" cy="220" r="10" fill="#0b0f19" stroke="#00f0ff" stroke-width="3" filter="url(#glow)" />
-  <circle cx="190" cy="220" r="4" fill="#00f0ff" />
-  <text x="190" y="196" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#00f0ff">DEZ / 2028</text>
-  <text x="190" y="250" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#ffffff">Bacharelado</text>
-  <text x="190" y="266" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#9fb0c9">Administração</text>
-  <rect x="145" y="276" width="90" height="18" rx="9" fill="#0f2b3a" stroke="#00f0ff" stroke-width="0.8" />
-  <text x="190" y="289" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" fill="#00f0ff">EM ANDAMENTO</text>
+  <path d="M 360 225 C 420 225, 440 202, 490 202 L 540 202" stroke="url(#gradLog)" stroke-width="3.5" stroke-linecap="round" fill="none" />
+  <circle cx="540" cy="202" r="6.5" fill="#0b0d1f" stroke="#38bdf8" stroke-width="2" />
+  <text x="556" y="206" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold" fill="#7dd3fc">MBA Logística &amp; Cadeia de Suprimentos (dez/2030)</text>
 
   
-  <circle cx="365" cy="220" r="10" fill="#0b0f19" stroke="#7f52ff" stroke-width="3" />
-  <circle cx="365" cy="220" r="4" fill="#7f52ff" />
-  <text x="365" y="196" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#7f52ff">DEZ / 2029</text>
-  <text x="365" y="250" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#ffffff">Bacharelado</text>
-  <text x="365" y="266" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#9fb0c9">Engenharia de Dados</text>
-  <rect x="320" y="276" width="90" height="18" rx="9" fill="#1e1b38" stroke="#7f52ff" stroke-width="0.8" />
-  <text x="365" y="289" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" fill="#c3b1ff">EM ANDAMENTO</text>
+  <path d="M 360 225 C 420 225, 440 255, 490 255 L 540 255" stroke="url(#gradLean)" stroke-width="3.5" stroke-linecap="round" fill="none" />
+  <circle cx="540" cy="255" r="6.5" fill="#0b0d1f" stroke="#22d3ee" stroke-width="2" />
+  <text x="556" y="259" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold" fill="#67e8f9">MBA Lean Seis Sigma &amp; Excelência Op. (dez/2030)</text>
 
   
-  <circle cx="565" cy="220" r="10" fill="#0b0f19" stroke="#3b496b" stroke-width="3" />
-  <text x="565" y="196" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#8b9dc3">ATÉ 2031</text>
-  <text x="565" y="250" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold" fill="#d6e0f0">Pós-Graduações &amp; MBAs</text>
-  <text x="565" y="268" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#8b9dc3">• Cibersegurança, Gov. e Proteção de Dados</text>
-  <text x="565" y="282" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#8b9dc3">• Ciência de Dados e Big Data</text>
-  <text x="565" y="296" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#8b9dc3">• MBA Logística &amp; Cadeia de Suprimentos</text>
-  <text x="565" y="310" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#8b9dc3">• MBA Lean Seis Sigma &amp; Excelência Op.</text>
+  <line x1="90" y1="380" x2="450" y2="380" stroke="url(#gradEng)" stroke-width="5" stroke-linecap="round" />
+  <line x1="90" y1="380" x2="270" y2="380" stroke="#7f52ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
+    <animate attributeName="x2" from="90" to="270" dur="1.4s" fill="freeze" />
+  </line>
+  <circle cx="450" cy="380" r="8" fill="#0b0d1f" stroke="#7f52ff" stroke-width="2.5" filter="url(#glow)" />
+  <circle cx="450" cy="380" r="3" fill="#b47eff" />
+  <text x="180" y="368" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="bold" fill="#e6edf3">Bacharelado em Engenharia de Dados</text>
+  <text x="180" y="397" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#b47eff">DEZ / 2029 • 40% concluído</text>
 
   
-  <circle cx="750" cy="220" r="10" fill="#0b0f19" stroke="#3b496b" stroke-width="3" />
-  <text x="750" y="196" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#8b9dc3">ATÉ 2033</text>
-  <text x="750" y="250" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#d6e0f0">Mestrado</text>
-  <text x="750" y="266" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#8b9dc3">Estatística Avançada</text>
-  <rect x="708" y="276" width="84" height="18" rx="9" fill="#171f33" stroke="#3b496b" stroke-width="0.8" />
-  <text x="750" y="289" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9" fill="#8b9dc3">PRÓXIMO STEP</text>
+  <path d="M 450 380 C 480 380, 495 340, 520 340 L 540 340" stroke="url(#gradCiber)" stroke-width="3.5" stroke-linecap="round" fill="none" />
+  <circle cx="540" cy="340" r="6.5" fill="#0b0d1f" stroke="#00e5ff" stroke-width="2" />
+  <text x="556" y="344" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold" fill="#67e8f9">Pós Cibersegurança, Gov. e Proteção de Dados (dez/2030)</text>
 
   
-  <g transform="translate(45, 385)">
-    <circle cx="6" cy="0" r="5" fill="#00f0ff" />
-    <text x="18" y="4" font-family="Segoe UI, sans-serif" font-size="11" fill="#9fb0c9">Progresso concluído / em curso (2027)</text>
-    <circle cx="250" cy="0" r="5" fill="#0b0f19" stroke="#3b496b" stroke-width="2" />
-    <text x="262" y="4" font-family="Segoe UI, sans-serif" font-size="11" fill="#9fb0c9">Etapas planejadas</text>
+  <path d="M 450 380 C 480 380, 495 420, 520 420 L 540 420" stroke="url(#gradCD)" stroke-width="4" stroke-linecap="round" fill="none" />
+  <circle cx="540" cy="420" r="7.5" fill="#0b0d1f" stroke="#a855f7" stroke-width="2.5" filter="url(#glow)" />
+  <circle cx="540" cy="420" r="3" fill="#00f0ff" />
+  <text x="540" y="442" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" font-weight="bold" fill="#d8b4fe">Pós Ciência de Dados &amp; Big Data (dez/2030)</text>
+
+  
+  <line x1="540" y1="420" x2="720" y2="420" stroke="url(#gradMestrado)" stroke-width="4.5" stroke-linecap="round" />
+  <circle cx="720" cy="420" r="9.5" fill="#0b0d1f" stroke="#c084fc" stroke-width="3" filter="url(#glow)" />
+  <circle cx="720" cy="420" r="3.5" fill="#c084fc" />
+  <text x="720" y="402" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="bold" fill="#c084fc">DEZ / 2032</text>
+  <text x="720" y="445" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="bold" fill="#ffffff">Mestrado</text>
+  <text x="720" y="459" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="9.5" fill="#c084fc">Estatística Avançada</text>
+
+  
+  <g transform="translate(45, 545)" font-family="Segoe UI, sans-serif" font-size="10.5" fill="#9fb0c9">
+    <circle cx="6" cy="0" r="4.5" fill="#00f0ff" />
+    <text x="17" y="4">Administração + MBAs (dez/2030)</text>
+    <circle cx="225" cy="0" r="4.5" fill="#7f52ff" />
+    <text x="236" y="4">Engenharia de Dados + Pós (dez/2030)</text>
+    <circle cx="470" cy="0" r="4.5" fill="#c084fc" />
+    <text x="481" y="4">Mestrado (dez/2032 • unido apenas à Pós de Ciência de Dados e Big Data)</text>
   </g>
 </svg>
