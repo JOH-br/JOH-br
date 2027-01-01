@@ -216,10 +216,23 @@
 <br/>
 
 <div align="center">
-  <a href="https://github.com/JOH-br">
-    <img src="https://github-profile-trophy.vercel.app/?username=JOH-br&theme=tokyonight&no-frame=true&no-bg=true&row=1&column=6&margin-w=10" alt="Troféus do GitHub" />
+  <a href="https://joh-br.github.io/JOH-br/livro.html">
+    <img src="./livro-readme.svg" width="100%" alt="Livro Cósmico Interativo — JOH-br" />
   </a>
 </div>
+
+<details>
+<summary align="center"><b>Abrir resumo interno do livro aqui no README</b></summary>
+<br/>
+
+| Capítulo | Conteúdo |
+| :--- | :--- |
+| **I. Sobre** | Automação operacional, Python (`tkinter` + `sqlite3`), HTML/JS e planilhas dinâmicas orientadas a datas. |
+| **II. Buffer Management System** | Aplicação desktop para registro e auditoria de posições de buffer nos turnos `T1`, `T2` e `T3`. |
+| **III. Simulador de Folha** | Calculadora HTML/JS integrada às abas `APURAÇÃO`, `Dias Trabalhados` e `Parametros`. |
+| **Versão 3D Completa** | [Abrir livro.html interativo](https://joh-br.github.io/JOH-br/livro.html) |
+
+</details>
 
 <br/>
 
