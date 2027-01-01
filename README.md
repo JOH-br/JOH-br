@@ -1,11 +1,19 @@
 <div align="center">
 
 <details>
-  <summary>
-    <img src="./capa-galaxia.svg" width="100%" alt="Capa do Livro Galáxia - Clique para abrir o perfil JOH-br" />
-  </summary>
+  <summary><b>🌌 Abrir Livro (Grimório JOH-br — Galáxia)</b></summary>
 
   <br/>
+
+  <img src="./capa-galaxia.svg" width="320" alt="Capa vertical do Livro Galáxia - JOH-br" />
+
+  <br/><br/>
+
+  <a href="https://joh-br.github.io/JOH-br/bit.html">
+    <img src="https://img.shields.io/badge/ABRIR_VERSÃO_INTERATIVA_3D-1A1B27?style=for-the-badge&logo=githubpages&logoColor=00f0ff" alt="Abrir versão interativa" />
+  </a>
+
+  <br/><br/>
 
   <!-- Banner BIT + Linha do Tempo Acadêmica (100% SVG) -->
   <a href="https://joh-br.github.io/JOH-br/bit.html">
