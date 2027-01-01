@@ -81,149 +81,578 @@
   <script type="module">
     import * as T from 'three';
 
-    function criarGeradoresDeForma(Q) {
-      const amostraCurva = (pontosControle, total) => {
-        const curva = new T.CatmullRomCurve3(pontosControle, false, 'catmullrom', 0.45);
-        return curva.getPoints(Math.max(1, total - 1));
-      };
+    // ================= MODELOS 3D SÓLIDOS (bruxa anime e wyvern) =================
+    const V = (x, y, z = 0) => new T.Vector3(x, y, z);
 
-      // 1) Busto estilo anime em 3D (cabeça, cabelo/franja, olhos, ombros)
-      const gerarAnime = () => {
-        const pts = [];
-        const add = (arr) => pts.push(...arr);
+    const degrade = (() => {
+      const t = new T.DataTexture(new Uint8Array([90, 165, 255]), 3, 1, T.RedFormat);
+      t.minFilter = t.magFilter = T.NearestFilter;
+      t.needsUpdate = true;
+      return t;
+    })();
+    const toon = (color, o = {}) => new T.MeshToonMaterial({ color, gradientMap: degrade, side: T.DoubleSide, ...o });
+    const traco = new T.MeshBasicMaterial({ color: '#0b0712', side: T.BackSide });
 
-        // Contorno do rosto e mandíbula
-        add(amostraCurva([
-          new T.Vector3(-0.92, 0.72, 0.12),
-          new T.Vector3(-0.86, -0.18, 0.25),
-          new T.Vector3(-0.42, -0.98, 0.28),
-          new T.Vector3(0, -1.28, 0.32),
-          new T.Vector3(0.42, -0.98, 0.28),
-          new T.Vector3(0.86, -0.18, 0.25),
-          new T.Vector3(0.92, 0.72, 0.12)
-        ], 140));
+    function peca(pai, geo, mat, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) {
+      const m = new T.Mesh(geo, mat);
+      m.position.set(...p);
+      m.scale.set(...s);
+      m.rotation.set(...r);
+      pai.add(m);
+      return m;
+    }
+    // contorno estilo anime
+    function contorno(m, esp = 1.045) {
+      const c = new T.Mesh(m.geometry, traco);
+      c.scale.setScalar(esp);
+      m.add(c);
+      return m;
+    }
 
-        // Cabelo / topo / mechas laterais
-        add(amostraCurva([
-          new T.Vector3(-1.18, 0.35, -0.15),
-          new T.Vector3(-1.05, 1.38, 0.05),
-          new T.Vector3(-0.25, 1.92, 0.12),
-          new T.Vector3(0.42, 1.85, 0.1),
-          new T.Vector3(1.12, 1.25, 0.02),
-          new T.Vector3(1.26, 0.15, -0.18)
-        ], 160));
-
-        // Franja diagonal
-        for (let i = 0; i < 6; i++) {
-          const offset = (i - 2.5) * 0.28;
-          add(amostraCurva([
-            new T.Vector3(offset * 0.8, 1.45, 0.24),
-            new T.Vector3(offset * 1.15, 0.62, 0.36),
-            new T.Vector3(offset * 1.35, 0.12, 0.32)
-          ], 26));
+    // Tubo com raio variável, que pode ser redesenhado a cada quadro (animação)
+    function tubo(mat, raio, { seg = 40, lados = 10, achatar = 1, cores = null } = {}) {
+      const total = (seg + 1) * (lados + 1);
+      const pos = new Float32Array(total * 3);
+      const uv = new Float32Array(total * 2);
+      const idx = [];
+      for (let i = 0; i <= seg; i++) {
+        for (let j = 0; j <= lados; j++) uv.set([i / seg, j / lados], (i * (lados + 1) + j) * 2);
+      }
+      for (let i = 0; i < seg; i++) {
+        for (let j = 0; j < lados; j++) {
+          const a = i * (lados + 1) + j, b = a + lados + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
         }
-
-        // Olhos anime
-        [-0.42, 0.42].forEach((ox) => {
-          add(amostraCurva([
-            new T.Vector3(ox - 0.24, 0.06, 0.42),
-            new T.Vector3(ox, 0.22, 0.46),
-            new T.Vector3(ox + 0.24, 0.05, 0.42),
-            new T.Vector3(ox, -0.14, 0.44),
-            new T.Vector3(ox - 0.24, 0.06, 0.42)
-          ], 42));
-        });
-
-        // Ombros e colarinho
-        add(amostraCurva([
-          new T.Vector3(-2.15, -2.25, -0.1),
-          new T.Vector3(-1.35, -1.55, 0.05),
-          new T.Vector3(-0.55, -1.42, 0.12),
-          new T.Vector3(0, -1.85, 0.18),
-          new T.Vector3(0.55, -1.42, 0.12),
-          new T.Vector3(1.35, -1.55, 0.05),
-          new T.Vector3(2.15, -2.25, -0.1)
-        ], 150));
-
-        const out = [];
-        for (let i = 0; i < Q; i++) {
-          const basePt = pts[i % pts.length].clone();
-          basePt.x += (Math.random() - 0.5) * 0.08;
-          basePt.y += (Math.random() - 0.5) * 0.08;
-          basePt.z += (Math.random() - 0.5) * 0.14;
-          out.push(basePt);
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      if (cores) {
+        const cor = new Float32Array(total * 3), c = new T.Color();
+        for (let i = 0; i <= seg; i++) {
+          c.copy(cores[0]).lerp(cores[1], Math.pow(i / seg, 1.4));
+          for (let j = 0; j <= lados; j++) cor.set([c.r, c.g, c.b], (i * (lados + 1) + j) * 3);
         }
-        return out;
-      };
-
-      // 2) Dragão estilo Wyvern (2 asas, pescoço em S, focinho, chifres, cauda)
-      const gerarWyvern = () => {
-        const pts = [];
-        const add = (arr) => pts.push(...arr);
-
-        // Coluna / pescoço / cabeça / cauda
-        add(amostraCurva([
-          new T.Vector3(0, 0.95, 1.55),   // focinho
-          new T.Vector3(0, 1.25, 0.72),   // crânio
-          new T.Vector3(0, 0.55, 0.15),   // pescoço
-          new T.Vector3(0, -0.15, -0.55), // torso
-          new T.Vector3(0, -0.65, -1.55), // quadril
-          new T.Vector3(0.45, -1.15, -2.55),
-          new T.Vector3(-0.25, -1.55, -3.45) // ponta da cauda
-        ], 220));
-
-        // Chifres / crista
-        [-1, 1].forEach((side) => {
-          add(amostraCurva([
-            new T.Vector3(side * 0.22, 1.32, 0.65),
-            new T.Vector3(side * 0.68, 1.88, -0.05),
-            new T.Vector3(side * 1.05, 2.25, -0.85)
-          ], 45));
-        });
-
-        // Asas de Wyvern (abertas em V com membranas)
-        [-1, 1].forEach((side) => {
-          const bordaAtaque = amostraCurva([
-            new T.Vector3(side * 0.25, 0.08, -0.25),
-            new T.Vector3(side * 1.65, 1.35, -0.45),
-            new T.Vector3(side * 3.15, 1.85, -0.95),
-            new T.Vector3(side * 3.65, 0.85, -1.45)
-          ], 110);
-          add(bordaAtaque);
-
-          // Nervuras da membrana
-          for (let k = 1; k <= 4; k++) {
-            const t = k / 5;
-            const ponta = bordaAtaque[Math.min(bordaAtaque.length - 1, Math.floor(t * (bordaAtaque.length - 1)))];
-            add(amostraCurva([
-              new T.Vector3(side * 0.2, -0.35, -0.75 - t * 0.55),
-              new T.Vector3(ponta.x * 0.82, ponta.y * 0.45 - 0.35, ponta.z - 0.25),
-              ponta.clone()
-            ], 42));
+        geo.setAttribute('color', new T.BufferAttribute(cor, 3));
+      }
+      const mesh = new T.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      const tang = new T.Vector3(), n = new T.Vector3(), bi = new T.Vector3(), p = new T.Vector3();
+      mesh.atualizar = (pontos) => {
+        const curva = new T.CatmullRomCurve3(pontos, false, 'centripetal');
+        const quadros = curva.computeFrenetFrames(seg, false);
+        for (let i = 0; i <= seg; i++) {
+          const k = i / seg;
+          curva.getPointAt(k, p);
+          n.copy(quadros.normals[i]); bi.copy(quadros.binormals[i]); tang.copy(quadros.tangents[i]);
+          const r = raio(k);
+          for (let j = 0; j <= lados; j++) {
+            const a = (j / lados) * Math.PI * 2;
+            const cx = Math.cos(a) * r, cy = Math.sin(a) * r * achatar;
+            pos.set([p.x + n.x * cx + bi.x * cy, p.y + n.y * cx + bi.y * cy, p.z + n.z * cx + bi.z * cy], (i * (lados + 1) + j) * 3);
           }
-        });
-
-        // Patas traseiras recolhidas
-        [-1, 1].forEach((side) => {
-          add(amostraCurva([
-            new T.Vector3(side * 0.35, -0.55, -1.35),
-            new T.Vector3(side * 0.85, -1.25, -1.55),
-            new T.Vector3(side * 0.55, -1.85, -1.15)
-          ], 36));
-        });
-
-        const out = [];
-        for (let i = 0; i < Q; i++) {
-          const p = pts[i % pts.length].clone();
-          p.x += (Math.random() - 0.5) * 0.12;
-          p.y += (Math.random() - 0.5) * 0.12;
-          p.z += (Math.random() - 0.5) * 0.12;
-          out.push(p);
         }
-        return out;
+        geo.attributes.position.needsUpdate = true;
+        geo.computeVertexNormals();
+        mesh.curva = curva;
+      };
+      return mesh;
+    }
+    function tuboFixo(pai, pontos, mat, raio, o) {
+      const m = tubo(mat, raio, o);
+      m.atualizar(pontos);
+      pai.add(m);
+      return m;
+    }
+
+    // Membrana entre duas bordas (asas e capa)
+    function membrana(mat, n = 14, m = 10) {
+      const pos = new Float32Array((n + 1) * (m + 1) * 3);
+      const idx = [];
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < m; j++) {
+          const a = i * (m + 1) + j, b = a + m + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      const mesh = new T.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      const p = new T.Vector3(), q = new T.Vector3();
+      // A e B: funções (0..1) -> ponto; cava = recorte curvo na borda livre
+      mesh.atualizar = (A, B, cava = 0.2, bojo = 0.12) => {
+        for (let i = 0; i <= n; i++) {
+          const u = i / n;
+          for (let j = 0; j <= m; j++) {
+            const v = j / m;
+            const alcance = u * (1 - cava * Math.sin(v * Math.PI) * u * u);
+            p.copy(A(alcance)); q.copy(B(alcance)); p.lerp(q, v);
+            p.z += Math.sin(v * Math.PI) * Math.sin(u * Math.PI) * bojo;
+            pos.set([p.x, p.y, p.z], (i * (m + 1) + j) * 3);
+          }
+        }
+        geo.attributes.position.needsUpdate = true;
+        geo.computeVertexNormals();
+      };
+      return mesh;
+    }
+
+    // ---------------- BRUXA ----------------
+    function criarBruxa() {
+      const raiz = new T.Group();
+      const pele = toon('#f6d3c6'), preto = toon('#241c2c'), preto2 = toon('#3a2c44'),
+        vinho = toon('#6d1f46'), branco = toon('#e9e4f2'), roxo = toon('#a855f7', { emissive: '#4c1d95' }),
+        rubi = toon('#e11d48', { emissive: '#5f0820' });
+      const esfera = new T.SphereGeometry(1, 32, 24);
+      const torno = (perfil, s = 40) => new T.LatheGeometry(perfil.map(([r, y]) => new T.Vector2(r, y)), s);
+      const gema = new T.OctahedronGeometry(1, 0);
+
+      // pernas: coxa de pele, meia longa preta e bota
+      [-1, 1].forEach(l => {
+        tuboFixo(raiz, [V(l * 0.17, -0.35), V(l * 0.15, -0.75), V(l * 0.14, -0.95)], pele, k => 0.145 - k * 0.03);
+        tuboFixo(raiz, [V(l * 0.14, -0.85), V(l * 0.125, -1.35), V(l * 0.12, -1.65), V(l * 0.11, -2.15)], preto,
+          k => 0.128 - k * 0.062 + Math.sin(Math.max(0, k - 0.45) * 5) * 0.014);
+        peca(raiz, new T.TorusGeometry(0.122, 0.018, 8, 32), preto2, [l * 0.14, -0.86, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+        tuboFixo(raiz, [V(l * 0.138, -0.86, 0.12), V(l * 0.17, -0.55, 0.17)], preto2, () => 0.012, { seg: 6 });
+        tuboFixo(raiz, [V(l * 0.115, -1.9), V(l * 0.11, -2.15), V(l * 0.11, -2.27, 0.03)], preto2, k => 0.1 - k * 0.01);
+        contorno(peca(raiz, esfera, preto2, [l * 0.11, -2.29, 0.07], [0.09, 0.07, 0.17]));
+        peca(raiz, new T.ConeGeometry(0.03, 0.16, 10), preto, [l * 0.11, -2.38, -0.04], [1, 1, 1], [Math.PI, 0, 0]);
+      });
+
+      // saia, babado e espartilho
+      contorno(peca(raiz, torno([[0.56, -0.74], [0.4, -0.42], [0.27, -0.12], [0.22, 0.02]]), preto2, [0, 0, 0], [1, 1, 0.72]), 1.02);
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        peca(raiz, esfera, branco, [Math.cos(a) * 0.555, -0.75, Math.sin(a) * 0.4], [0.055, 0.04, 0.045]);
+      }
+      [-1, 1].forEach(l => peca(raiz, new T.LatheGeometry([new T.Vector2(0.57, -0.7), new T.Vector2(0.23, 0.01)], 6, 0, 0.55), vinho, [l * 0.02, 0, 0], [1, 1, 0.74], [0, l * 1.15 - 0.3, 0]));
+      const busto = new T.Group();
+      raiz.add(busto);
+      contorno(peca(busto, torno([[0.22, -0.02], [0.2, 0.18], [0.27, 0.45], [0.3, 0.6], [0.27, 0.7]]), preto, [0, 0, 0], [1, 1, 0.68]), 1.03);
+      peca(busto, torno([[0.27, 0.68], [0.25, 0.8], [0.14, 0.9], [0.075, 0.97], [0.075, 1.1]]), pele, [0, 0, 0], [1, 1, 0.66]);
+      [-1, 1].forEach(l => peca(busto, esfera, preto, [l * 0.11, 0.6, 0.11], [0.14, 0.12, 0.11]));
+      for (let i = 0; i < 4; i++) {
+        const y = 0.08 + i * 0.11;
+        [-1, 1].forEach(l => tuboFixo(busto, [V(-0.06 * l, y, 0.175 + i * 0.008), V(0.06 * l, y + 0.09, 0.185 + i * 0.008)], vinho, () => 0.01, { seg: 4 }));
+      }
+      peca(busto, new T.TorusGeometry(0.22, 0.025, 8, 40), vinho, [0, 0.02, 0], [1, 0.68, 1], [Math.PI / 2, 0, 0]);
+      peca(busto, new T.TorusGeometry(0.085, 0.028, 8, 32), preto, [0, 1.01, 0], [1, 0.8, 1], [Math.PI / 2, 0, 0]);
+      peca(busto, gema, rubi, [0, 0.88, 0.13], [0.05, 0.08, 0.035]);
+
+      // braços com mangas bufantes
+      const bracos = [-1, 1].map(l => {
+        const b = new T.Group();
+        b.position.set(l * 0.27, 0.78, 0);
+        busto.add(b);
+        peca(b, esfera, pele, [0, 0, 0], [0.085, 0.085, 0.085]);
+        tuboFixo(b, [V(0, 0), V(l * 0.13, -0.3)], pele, k => 0.075 - k * 0.015);
+        contorno(peca(b, esfera, preto, [l * 0.07, -0.14, 0], [0.13, 0.09, 0.12], [0, 0, l * 0.4]));
+        const ante = new T.Group();
+        ante.position.set(l * 0.13, -0.3, 0);
+        b.add(ante);
+        contorno(tuboFixo(ante, [V(0, 0.03), V(l * 0.13, -0.24), V(l * 0.24, -0.46)], preto, k => 0.07 + k * k * 0.09), 1.001);
+        peca(ante, new T.TorusGeometry(0.15, 0.022, 8, 28), vinho, [l * 0.235, -0.45, 0], [1, 1, 1], [Math.PI / 2, l * 0.47, 0]);
+        peca(ante, esfera, pele, [l * 0.28, -0.54, 0], [0.055, 0.085, 0.035], [0, 0, l * 0.5]);
+        for (let d = 0; d < 4; d++) {
+          const x = l * (0.27 + d * 0.026);
+          tuboFixo(ante, [V(x, -0.58 + d * 0.012), V(x + l * 0.06, -0.7 + d * 0.03, 0.01)], pele, k => 0.017 - k * 0.009, { seg: 5, lados: 6 });
+        }
+        return { b, ante, l };
+      });
+
+      // cabeça
+      const cabeca = new T.Group();
+      cabeca.position.set(0, 1.06, 0);
+      busto.add(cabeca);
+      const ponto = (th, ph, out = new T.Vector3()) => {
+        // th: altura (0 topo, PI queixo) / ph: ângulo horizontal (0 = frente)
+        const y = Math.cos(th);
+        const afina = y < 0 ? 1 - Math.pow(-y, 2) * 0.55 : 1;
+        const frente = y < 0 ? 1 + Math.pow(-y, 3) * 0.12 : 1;
+        return out.set(Math.sin(th) * Math.sin(ph) * 0.3 * afina, 0.29 + y * 0.33, Math.sin(th) * Math.cos(ph) * 0.28 * frente);
+      };
+      const malha = (th0, th1, ph0, ph1, n, folga) => {
+        const g = new T.PlaneGeometry(1, 1, n, n), p = g.attributes.position, uv = g.attributes.uv, v = new T.Vector3();
+        for (let i = 0; i < p.count; i++) {
+          ponto(th1 + (th0 - th1) * uv.getY(i), ph0 + (ph1 - ph0) * uv.getX(i), v);
+          p.setXYZ(i, v.x * folga, (v.y - 0.29) * folga + 0.29, v.z * folga);
+        }
+        g.computeVertexNormals();
+        return g;
+      };
+      peca(cabeca, malha(0, Math.PI, -Math.PI, Math.PI, 48, 1), pele);
+
+      const rosto = (modo) => {
+ const rindo = modo === 1, beijo = modo === 2;
+        const c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+        const x = c.getContext('2d');
+        x.lineCap = 'round';
+        [140, 372].forEach((ex, i) => {
+          const l = i ? 1 : -1;
+          x.strokeStyle = '#2b1630';
+          if (rindo || ((beijo || modo === 3) && i === 1)) {
+            x.lineWidth = 16;
+            x.beginPath(); x.moveTo(ex - 55, 238); x.quadraticCurveTo(ex, 178, ex + 55, 238); x.stroke();
+          } else {
+            x.fillStyle = '#fff';
+            x.beginPath(); x.ellipse(ex, 225, 58, 40, 0, 0, 7); x.fill();
+            const g = x.createLinearGradient(0, 188, 0, 265);
+            g.addColorStop(0, '#5f0a1c'); g.addColorStop(1, '#ff4d6d');
+            x.fillStyle = g;
+            x.beginPath(); x.ellipse(ex, 229, 31, 38, 0, 0, 7); x.fill();
+            x.fillStyle = '#1a0510'; x.beginPath(); x.ellipse(ex, 229, 11, 19, 0, 0, 7); x.fill();
+            x.fillStyle = '#fff'; x.beginPath(); x.arc(ex - 12, 213, 10, 0, 7); x.fill();
+            x.lineWidth = 17;
+            x.beginPath(); x.moveTo(ex - l * 66, 212); x.quadraticCurveTo(ex, 160, ex + l * 70, 192); x.stroke();
+          }
+          x.lineWidth = 8;
+          x.beginPath(); x.moveTo(ex - l * 50, 142); x.quadraticCurveTo(ex, 128, ex + l * 55, 122); x.stroke();
+          x.fillStyle = 'rgba(240,90,120,0.28)';
+          x.beginPath(); x.ellipse(ex + l * 12, 300, 40, 16, 0, 0, 7); x.fill();
+        });
+        x.strokeStyle = '#7a2138';
+        x.lineWidth = 8;
+        if (rindo) {
+          x.fillStyle = '#6b1029';
+          x.beginPath(); x.moveTo(205, 352); x.quadraticCurveTo(256, 362, 307, 352); x.quadraticCurveTo(256, 455, 205, 352); x.fill(); x.stroke();
+          x.fillStyle = '#fff'; x.beginPath(); x.moveTo(218, 358); x.lineTo(232, 383); x.lineTo(245, 361); x.fill();
+        } else {
+          if (beijo) {
+            x.fillStyle = '#c2255c';
+            x.beginPath(); x.ellipse(256, 380, 18, 22, 0, 0, 7); x.fill(); x.stroke();
+          } else {
+            x.beginPath(); x.moveTo(226, 378); x.quadraticCurveTo(258, 394, 290, 372); x.stroke();
+          }
+        }
+        const t = new T.CanvasTexture(c);
+        t.colorSpace = T.SRGBColorSpace;
+        return t;
+      };
+      const faces = [rosto(0), rosto(1), rosto(2), rosto(3)];
+      const faceMat = new T.MeshBasicMaterial({ map: faces[0], transparent: true, depthWrite: false });
+      peca(cabeca, malha(0.95, 2.75, -0.95, 0.95, 30, 1.008), faceMat);
+
+      // cabelo: calota, franja e mechas longas com pontas roxas
+      const matCabelo = toon('#ffffff', { vertexColors: true });
+      const tons = [new T.Color('#b4a3cc'), new T.Color('#574376')];
+      const pontas = [new T.Color('#6b5591'), new T.Color('#b0219e')];
+      peca(cabeca, new T.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, 1.25), toon('#9d8bb8'), [0, 0.3, -0.015], [0.33, 0.37, 0.315], [-0.25, 0, 0]);
+      for (let i = 0; i < 9; i++) {
+        const x = (i - 4) * 0.062;
+        const fim = 0.3 + Math.abs(i - 4) * -0.012 + (i % 2) * 0.05 - (Math.abs(i - 4) > 2 ? 0.2 : 0);
+        tuboFixo(cabeca, [V(x * 0.4, 0.66, 0.1), V(x * 0.9, 0.52, 0.31), V(x * 1.15 + 0.02, fim + 0.06, 0.32 - Math.abs(x) * 0.35)],
+          matCabelo, k => 0.048 * (1 - k * 0.95), { seg: 12, achatar: 0.35, cores: tons });
+      }
+      const mechas = [];
+      const mecha = (pts, larg, cores, fase, amp) => {
+        const m = tubo(matCabelo, k => larg * Math.sin(0.35 + k * 2.75), { seg: 28, lados: 8, achatar: 0.3, cores });
+        cabeca.add(m);
+        mechas.push({ m, pts, fase, amp, tmp: pts.map(p => p.clone()) });
+      };
+      for (let i = 0; i < 17; i++) {
+        const u = (i - 8) / 8, s = Math.sign(u) || 1;
+        const z = -0.17 - (1 - Math.abs(u)) * 0.12;
+        mecha([V(u * 0.26, 0.5, z * 0.7), V(u * 0.48, 0.0, z), V(u * 0.75 + s * 0.08, -0.9 - (i % 3) * 0.14, z - 0.05),
+          V(u * 1.15 + s * 0.16, -1.75 - (i % 4) * 0.17 + Math.abs(u) * 0.4, z + 0.04)], 0.095, i % 3 ? tons : pontas, i * 0.7, 0.055);
+      }
+      [-1, 1].forEach(l => {
+        mecha([V(l * 0.26, 0.42, 0.14), V(l * 0.33, 0.05, 0.15), V(l * 0.38, -0.55, 0.2), V(l * 0.5, -0.95, 0.18)], 0.06, tons, l, 0.03);
+        mecha([V(l * 0.24, 0.4, -0.1), V(l * 0.75, -0.25, -0.22), V(l * 1.35, -0.55, -0.2), V(l * 1.42, -0.2, -0.15)], 0.065, pontas, l * 2, 0.08);
+      });
+
+      // chapéu de bruxa com ponta torta e bifurcada
+      const chapeu = new T.Group();
+      chapeu.position.set(0, 0.57, -0.02);
+      chapeu.rotation.set(0.14, 0, 0.09);
+      cabeca.add(chapeu);
+      peca(chapeu, torno([[0.25, 0.03], [0.5, -0.01], [0.74, -0.03], [0.73, -0.005], [0.5, 0.035], [0.26, 0.08]], 56), preto);
+      peca(chapeu, new T.RingGeometry(0.3, 0.72, 56), vinho, [0, -0.034, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+      contorno(tuboFixo(chapeu, [V(0, 0.04), V(0, 0.27), V(0.03, 0.47), V(-0.07, 0.62)], preto, k => 0.31 - k * 0.23, { seg: 24, lados: 24 }), 1.001);
+      [-1, 1].forEach(l => tuboFixo(chapeu, [V(-0.06, 0.6), V(-0.06 + l * 0.17, 0.66), V(-0.06 + l * 0.34, 0.59), V(-0.06 + l * 0.48, 0.7)],
+        preto, k => 0.08 * (1 - k * 0.97), { seg: 20 }));
+      peca(chapeu, new T.CylinderGeometry(0.29, 0.31, 0.1, 40, 1, true), vinho, [0, 0.13, 0]);
+      peca(chapeu, gema, toon('#cbd5e1'), [0, 0.13, 0.31], [0.1, 0.12, 0.025]);
+      peca(chapeu, gema, roxo, [0, 0.13, 0.33], [0.055, 0.07, 0.035]);
+
+      // capa em forma de asas de morcego
+      const capas = [-1, 1].map(l => {
+        const fora = membrana(toon('#261c30'), 16, 14), dentro = membrana(vinho, 16, 14);
+        raiz.add(fora, dentro);
+        const joias = [0, 1].map(() => peca(raiz, gema, rubi, [0, 0, 0], [0.04, 0.08, 0.025]));
+        return { l, fora, dentro, joias };
+      });
+
+      raiz.animar = (t, riso, paty = 0, beijo = 0, sopro = 0, pisca = 0, jeito = 0) => {
+        const treme = riso * Math.abs(Math.sin(t * 13));
+        busto.position.y = Math.sin(t * 2) * 0.012 + treme * 0.04;
+        busto.rotation.x = -riso * 0.07;
+        cabeca.rotation.set(-riso * 0.2 + treme * 0.07, Math.sin(t * 0.7) * 0.12, Math.sin(t * 1.1) * 0.035 + riso * 0.1);
+        faceMat.map = faces[pisca > 0.5 ? 3 : beijo > 0.35 ? 2 : riso > 0.35 ? 1 : 0];
+        
+        const ginga = Math.sin(t * 2.4);
+        busto.rotation.z = paty * (0.09 + ginga * 0.025);
+        busto.rotation.y = paty * (-0.16 + Math.sin(t * 1.7) * 0.05);
+        busto.position.x = -paty * 0.035;
+        cabeca.rotation.z -= paty * (0.17 + Math.sin(t * 2.4 - 0.9) * 0.04);
+        cabeca.rotation.y += paty * 0.2;
+        bracos.forEach(({ b, ante, l }) => {
+          b.rotation.set(0, 0, l * Math.sin(t * 1.6) * 0.05);
+          ante.rotation.set(0, 0, l * Math.sin(t * 1.6 + 1) * 0.06);
+        });
+        // leva a ponta da mão até um alvo (duas articulações)
+        const mirar = ({ b, ante, l }, alvo, polo, peso) => {
+          if (peso <= 0) return;
+          const cima = V(l * 0.13, -0.3), baixo = V(l * 0.31, -0.62);
+          const L1 = cima.length(), L2 = baixo.length();
+          const dir = alvo.clone().sub(b.position);
+          const d = T.MathUtils.clamp(dir.length(), Math.abs(L1 - L2) + 0.01, L1 + L2 - 0.01);
+          dir.normalize();
+          const cos = T.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+          const lado = polo.clone().addScaledVector(dir, -polo.dot(dir)).normalize();
+          const u = dir.clone().multiplyScalar(cos).addScaledVector(lado, Math.sqrt(1 - cos * cos));
+          const qb = new T.Quaternion().setFromUnitVectors(cima.normalize(), u);
+          const f = b.position.clone().addScaledVector(dir, d).sub(b.position.clone().addScaledVector(u, L1)).normalize();
+          const qa = qb.clone().invert().multiply(new T.Quaternion().setFromUnitVectors(baixo.normalize(), f));
+          b.quaternion.slerp(qb, peso);
+          ante.quaternion.slerp(qa, peso);
+        };
+        const boca = V(0, 0.075, 0.27).applyEuler(cabeca.rotation).add(cabeca.position);
+        const [dir, esq] = bracos;
+        mirar(dir, boca, V(-0.6, -1, 0.3), riso);
+        // joga o cabelo: a mão sai do ombro e abre para fora
+        mirar(dir, V(-0.34, 0.92, 0.22).lerp(V(-0.72, 1.22, -0.05), jeito), V(-0.7, -1, 0.1), T.MathUtils.smoothstep(paty, 0.25, 1));
+        mirar(dir, boca.clone().lerp(V(-0.35, 1.05, 0.85), sopro), V(-0.6, -1, 0.2), beijo);
+        mirar(esq, V(0.28, 0.14 + ginga * 0.01, 0.07), V(1, -0.15, -0.5), paty);
+        mechas.forEach(h => {
+          h.pts.forEach((p, i) => {
+            const f = i / (h.pts.length - 1);
+            h.tmp[i].set(p.x + Math.sin(t * 1.8 + h.fase + i) * h.amp * f * 2, p.y + riso * f * f * 0.18,
+              p.z + Math.cos(t * 1.5 + h.fase + i) * h.amp * f);
+          });
+          h.m.atualizar(h.tmp);
+        });
+        capas.forEach(c => {
+          const o = Math.sin(t * 1.7 + c.l) * 0.09 + riso * 0.25;
+          const curva = (pts) => { const k = new T.CatmullRomCurve3(pts); return u => k.getPoint(u); };
+          const l = c.l;
+          const desenhar = (mesh, z, enc) => {
+            const a = curva([V(l * 0.2, -0.02, z), V(l * 0.75, -0.55, z - 0.05), V(l * (1.25 + o) * enc, -1.25 + o * 0.5, z)]);
+            const meio = curva([V(l * 0.16, -0.08, z), V(l * 0.48, -0.9, z - 0.1), V(l * (0.82 + o * 0.6) * enc, -2.0 * enc, z + 0.02)]);
+            const dentro = curva([V(l * 0.08, -0.12, z), V(l * 0.25, -0.9, z - 0.08), V(l * (0.36 + o * 0.3), -1.75 * enc, z)]);
+            mesh[0].atualizar(a, meio, 0.22, -0.1);
+            mesh[1].atualizar(meio, dentro, 0.28, -0.08);
+            return [a(1), meio(1)];
+          };
+          if (!c.meios) { c.meios = [membrana(c.fora.material), membrana(c.dentro.material)]; raiz.add(...c.meios); }
+          const pontasCapa = desenhar([c.fora, c.meios[0]], -0.25, 1);
+          desenhar([c.dentro, c.meios[1]], -0.235, 0.82);
+          c.joias.forEach((j, i) => { j.position.copy(pontasCapa[i]); j.position.y -= 0.09; });
+        });
+      };
+      raiz.animar(0, 0);
+      return raiz;
+    }
+
+    // ---------------- WYVERN ----------------
+    function criarWyvern() {
+      const raiz = new T.Group();
+      const escamas = (() => {
+        const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+        const x = c.getContext('2d');
+        x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 128, 128);
+        for (let lin = -1; lin < 9; lin++) {
+          for (let col = -1; col < 9; col++) {
+            const px = col * 16 + (lin % 2 ? 8 : 0), py = lin * 16;
+            const g = x.createRadialGradient(px, py, 1, px, py, 13);
+            g.addColorStop(0, '#fff'); g.addColorStop(0.75, '#999'); g.addColorStop(1, '#222');
+            x.fillStyle = g; x.beginPath(); x.arc(px, py, 11, 0, 7); x.fill();
+          }
+        }
+        return c;
+      })();
+      const pele = (color, rx, ry, o = {}) => {
+        const map = new T.CanvasTexture(escamas);
+        map.wrapS = map.wrapT = T.RepeatWrapping;
+        map.repeat.set(rx, ry);
+        return new T.MeshStandardMaterial({ color, map, bumpMap: map, bumpScale: 2.5, metalness: 0.45, roughness: 0.42, ...o });
+      };
+      const couro = pele('#8193a8', 22, 4), couroPerna = pele('#6d7e93', 8, 3), ventre = pele('#c9bda6', 14, 2);
+      const osso = new T.MeshStandardMaterial({ color: '#2b3442', metalness: 0.5, roughness: 0.35 });
+      const garra = new T.MeshStandardMaterial({ color: '#d8d3c4', metalness: 0.2, roughness: 0.3 });
+      const asaMat = new T.MeshStandardMaterial({ color: '#465268', metalness: 0.4, roughness: 0.5, side: T.DoubleSide });
+      const olhoMat = new T.MeshBasicMaterial({ color: '#ffb020' });
+      const esfera = new T.SphereGeometry(1, 28, 20);
+      const cone = new T.ConeGeometry(1, 1, 8);
+      const cima = V(0, 1, 0);
+      const apontar = (m, dir) => m.quaternion.setFromUnitVectors(cima, dir.clone().normalize());
+      const chifre = (pai, base, dir, tam, esp, mat = osso) => {
+        const d = dir.clone().normalize();
+        const m = peca(pai, cone, mat, [0, 0, 0], [esp, tam, esp]);
+        m.position.copy(base).addScaledVector(d, tam / 2);
+        apontar(m, d);
+        return m;
       };
 
-      return { gerarAnime, gerarWyvern };
+      // corpo contínuo: pescoço, tronco e cauda enrolada
+      const espinha = [V(-2.05, 1.38), V(-1.75, 1.05), V(-1.4, 0.55), V(-1.05, 0.05), V(-0.4, -0.12), V(0.35, -0.22),
+        V(1.0, -0.45), V(1.7, -0.75), V(2.55, -0.75), V(3.15, -0.35), V(3.25, 0.4), V(2.9, 0.95), V(2.35, 0.98), V(2.2, 0.65)];
+      const grossura = (k) => {
+        const tab = [[0, 0.17], [0.1, 0.18], [0.24, 0.37], [0.32, 0.42], [0.43, 0.3], [0.55, 0.17], [0.75, 0.11], [1, 0.015]];
+        const i = Math.max(1, tab.findIndex(p => p[0] >= k));
+        const [a, ra] = tab[i - 1], [b, rb] = tab[i];
+        return ra + (rb - ra) * (k - a) / (b - a || 1);
+      };
+      const corpo = tubo(couro, grossura, { seg: 130, lados: 24 });
+      const barriga = tubo(ventre, k => grossura(k * 0.5) * 0.72, { seg: 60, lados: 16 });
+      raiz.add(corpo, barriga);
+      const espinhos = Array.from({ length: 46 }, () => peca(raiz, cone, osso));
+
+      // cabeça com focinho, mandíbula móvel, chifres e olhos
+      const cabeca = new T.Group();
+      raiz.add(cabeca);
+      // eixo local: focinho aponta para -x
+      tuboFixo(cabeca, [V(0.14, 0.02), V(-0.18, 0.08), V(-0.45, 0.03), V(-0.76, -0.01)], couroPerna,
+        k => 0.2 * Math.sin(1.25 + k * 1.55) + 0.025, { seg: 30, lados: 18, achatar: 0.95 });
+      const mandibula = new T.Group();
+      mandibula.position.set(-0.05, -0.08, 0);
+      cabeca.add(mandibula);
+      tuboFixo(mandibula, [V(0.05, 0), V(-0.3, -0.08), V(-0.65, -0.05)], ventre, k => 0.11 * (1 - k * 0.72), { seg: 20 });
+      for (let i = 0; i < 6; i++) {
+        [-1, 1].forEach(s => {
+          const x = -0.22 - i * 0.095, z = s * (0.11 - i * 0.012);
+          chifre(cabeca, V(x, -0.06, z), V(0, -1), 0.09, 0.018, garra);
+          chifre(mandibula, V(x - 0.04, -0.04, z * 0.75), V(0, 1), 0.065, 0.014, garra);
+        });
+      }
+      [-1, 1].forEach(s => {
+        peca(cabeca, esfera, olhoMat, [-0.23, 0.1, s * 0.16], [0.05, 0.034, 0.03]);
+        peca(cabeca, esfera, osso, [-0.27, 0.102, s * 0.185], [0.007, 0.032, 0.008]);
+        tuboFixo(cabeca, [V(-0.34, 0.13, s * 0.14), V(-0.18, 0.18, s * 0.18), V(0.04, 0.17, s * 0.16)], osso, k => 0.04 * (1 - k * 0.5), { seg: 12 });
+        tuboFixo(cabeca, [V(0.02, 0.14, s * 0.1), V(0.28, 0.27, s * 0.16), V(0.56, 0.31, s * 0.18)], garra, k => 0.055 * (1 - k * 0.96), { seg: 14 });
+        for (let i = 0; i < 4; i++) chifre(cabeca, V(0.07 - i * 0.04, -0.02 - i * 0.05, s * 0.17), V(0.9, -0.2 - i * 0.15, s * 0.35), 0.2 - i * 0.025, 0.03);
+        peca(cabeca, esfera, osso, [-0.72, 0.045, s * 0.055], [0.024, 0.018, 0.018]);
+      });
+      chifre(cabeca, V(-0.62, 0.08, 0), V(-0.2, 1), 0.11, 0.028);
+
+      const pata = (pai, dedos, tam) => dedos.forEach(([dx, dz]) => {
+        const g = tubo(couroPerna, k => tam * (1 - k * 0.45), { seg: 10, lados: 8 });
+        pai.add(g);
+        g.dx = dx; g.dz = dz;
+      });
+
+      // patas traseiras
+      [-1, 1].forEach(s => {
+        const z = (v) => s * v;
+        tuboFixo(raiz, [V(0.55, -0.15, z(0.18)), V(0.25, -0.6, z(0.52)), V(0.75, -0.88, z(0.58)), V(0.55, -1.22, z(0.62))],
+          couroPerna, k => 0.21 * (1 - k) + 0.055, { seg: 30 });
+        peca(raiz, esfera, couroPerna, [0.5, -0.28, z(0.32)], [0.3, 0.34, 0.2], [0, 0, -0.5]);
+        [-0.16, 0, 0.16].forEach(dz => {
+          const fim = V(0.17, -1.31, z(0.62) + dz);
+          tuboFixo(raiz, [V(0.55, -1.21, z(0.62)), V(0.34, -1.22, z(0.62) + dz * 0.7), fim], couroPerna, k => 0.055 - k * 0.025, { seg: 10 });
+          chifre(raiz, fim, V(-1, -0.45), 0.14, 0.03, garra);
+        });
+      });
+
+      // asas (membros dianteiros): pose apoiada <-> pose aberta
+      const apoiada = {
+        ombro: [-0.85, 0.22, 0.28], cotovelo: [-0.15, 0.55, 0.85], punho: [-1.45, -0.9, 1.1],
+        d0: [1.75, 2.15, 0.75], d1: [2.05, 1.45, 0.95], d2: [1.6, 0.55, 1.05], ancora: [0.75, -0.4, 0.3]
+      };
+      const aberta = {
+        ombro: [-0.85, 0.22, 0.28], cotovelo: [-0.7, 0.9, 1.0], punho: [-0.55, 1.4, 1.75],
+        d0: [0.3, 2.2, 2.9], d1: [1.5, 1.35, 2.8], d2: [2.0, 0.3, 2.2], ancora: [0.85, -0.35, 0.3]
+      };
+      const asas = [-1, 1].map(s => {
+        const braco = tubo(couroPerna, k => 0.19 - k * 0.12, { seg: 30 });
+        const dedos = [0, 1, 2].map(() => tubo(osso, k => 0.06 * (1 - k * 0.85) + 0.006, { seg: 24, lados: 8 }));
+        const panos = [0, 1, 2].map(() => membrana(asaMat, 16, 12));
+        const garras = [0, 1, 2].map(() => peca(raiz, cone, garra, [0, 0, 0], [0.032, 0.22, 0.032]));
+        const polegar = peca(raiz, cone, garra, [0, 0, 0], [0.04, 0.26, 0.04]);
+        raiz.add(braco, ...dedos, ...panos);
+        return { s, braco, dedos, panos, garras, polegar };
+      });
+      const J = {};
+      const coberta = {
+        ombro: [-0.85, 0.22, 0.28], cotovelo: [-1.35, 0.55, 1.05], punho: [-2.3, 1.75, 0.6],
+        d0: [-2.6, 0.5, -0.1], d1: [-2.5, -0.6, 0], d2: [-1.8, -1.25, 0.35], ancora: [-0.6, -0.5, 0.4]
+      };
+      const moverAsas = (abre, bate, cobre = 0) => asas.forEach(a => {
+        for (const n in apoiada) {
+          const p = J[n] = (J[n] || new T.Vector3()).set(...apoiada[n]).lerp(V(...aberta[n]), abre).lerp(V(...coberta[n]), cobre);
+          p.z *= a.s;
+        }
+        
+        ['punho', 'd0', 'd1', 'd2'].forEach((n, i) => { J[n].y += bate(i) * abre * (0.18 + i * 0.07); });
+        a.braco.atualizar([J.ombro, J.cotovelo, J.punho]);
+        const curvas = [J.d0, J.d1, J.d2].map((tip, i) => {
+          const meio = J.punho.clone().lerp(tip, 0.5);
+          meio.y += 0.28 - i * 0.05;
+          a.dedos[i].atualizar([J.punho, meio, tip]);
+          const c = a.dedos[i].curva;
+          a.garras[i].position.copy(tip);
+          apontar(a.garras[i], c.getTangentAt(1));
+          return u => c.getPoint(u);
+        });
+        const braco = a.braco.curva;
+        const corpoBorda = new T.CatmullRomCurve3([J.punho, J.cotovelo.clone().lerp(J.ancora, 0.35), J.ancora]);
+        a.panos[0].atualizar(curvas[0], curvas[1], 0.28, 0.1 * a.s);
+        a.panos[1].atualizar(curvas[1], curvas[2], 0.3, 0.1 * a.s);
+        a.panos[2].atualizar(curvas[2], u => corpoBorda.getPoint(u), 0.2, 0.14 * a.s);
+        a.polegar.position.copy(J.punho).add(V(-0.17, -0.1, 0));
+        apontar(a.polegar, V(-1, -0.6));
+        if (!a.cotoveloPano) { a.cotoveloPano = membrana(asaMat, 12, 10); raiz.add(a.cotoveloPano); }
+        a.cotoveloPano.atualizar(u => braco.getPoint(u * 0.98), u => J.ombro.clone().lerp(J.ancora, u), 0, 0.08 * a.s);
+      });
+
+      const pts = espinha.map(p => p.clone());
+      raiz.boca = new T.Vector3();
+      raiz.animar = (t, abre, bocaAberta, forca = 1, ritmo = 3.4, cobre = 0, fluido = 0, rugido = 0) => {
+        espinha.forEach((p, i) => {
+          const cauda = Math.max(0, i - 6) / 7, pesc = Math.max(0, 4 - i) / 4;
+          pts[i].set(
+            p.x + Math.sin(t * 1.1 + i * 0.5) * 0.06 * pesc,
+            p.y + Math.sin(t * 1.6 - i * 0.4) * (0.13 * cauda + 0.05 * pesc) + abre * pesc * 0.22,
+            Math.sin(t * 1.3 - i * 0.55) * 0.32 * cauda
+          );
+        });
+        pts.forEach((p, i) => {
+          const w = Math.min(1, Math.abs(i - 4.5) / 5);
+          p.y += Math.sin(t * 7 - i * 0.55) * 0.24 * fluido * w;
+          p.z += Math.sin(t * 3.5 - i * 0.5) * 0.28 * fluido * w;
+          if (i < 3) { p.y += rugido * 0.3 * (1 - i / 3); p.x -= rugido * 0.12; }
+        });
+        corpo.atualizar(pts);
+        const meio = [];
+        for (let i = 0; i <= 10; i++) {
+          const k = i / 20;
+          const p = corpo.curva.getPointAt(k), tg = corpo.curva.getTangentAt(k);
+          p.add(V(-tg.y, tg.x).normalize().multiplyScalar(grossura(k) * 0.36));
+          meio.push(p);
+        }
+        barriga.atualizar(meio);
+        espinhos.forEach((e, i) => {
+          const k = 0.02 + (i / espinhos.length) * 0.9;
+          const p = corpo.curva.getPointAt(k), tg = corpo.curva.getTangentAt(k);
+          const n = V(tg.y, -tg.x).normalize();
+          const tam = 0.07 + grossura(k) * 0.42;
+          e.scale.set(0.035, tam, 0.02);
+          e.position.copy(p).addScaledVector(n, grossura(k) + tam * 0.28);
+          apontar(e, n.addScaledVector(tg, 0.8));
+        });
+        cabeca.position.copy(pts[0]);
+        cabeca.rotation.set(0, Math.sin(t * 0.8) * 0.15, -0.12 - bocaAberta * 0.18 + Math.sin(t * 1.4) * 0.05);
+        mandibula.rotation.z = bocaAberta * 0.6 + 0.03;
+        cabeca.rotation.z -= rugido * 0.3;
+        cabeca.rotation.x = rugido * Math.sin(t * 38) * 0.06;
+        cabeca.updateMatrix();
+        raiz.boca.set(-0.9, -0.14, 0).applyMatrix4(cabeca.matrix);
+        moverAsas(abre, i => Math.sin(t * ritmo - i * 0.6) * forca, cobre);
+      };
+      raiz.animar(0, 0, 0);
+      return raiz;
     }
 
     function criarAvatar(canvas) {
@@ -335,17 +764,23 @@
       );
       cena.add(nuvem);
 
-      // Nuvem extra para cobertura do dragão + sucção gravitacional
-      const E = 700;
-      const coberturaPos = new Float32Array(E * 3);
-      const coberturaVel = Array.from({ length: E }, () => new T.Vector3());
-      const geoCob = new T.BufferGeometry();
-      geoCob.setAttribute('position', new T.BufferAttribute(coberturaPos, 3));
-      const cobertura = new T.Points(
-        geoCob,
-        new T.PointsMaterial(aditivo({ map: luzTex, size: 0.16, opacity: 0, color: energiaCor }))
-      );
-      cena.add(cobertura);
+      // Luzes (só afetam os modelos sólidos)
+      cena.add(new T.HemisphereLight('#cfd8ff', '#2a1b3d', 1.5));
+      const luzFrente = new T.DirectionalLight('#fff4e8', 1.9);
+      luzFrente.position.set(-3, 4, 6);
+      const luzBorda = new T.DirectionalLight('#8b7cff', 2.4);
+      luzBorda.position.set(4, 2, -4);
+      cena.add(luzFrente, luzBorda);
+
+      // Modelos 3D que substituem o BIT durante o evento
+      const bruxa = criarBruxa();
+      const wyvern = criarWyvern();
+      bruxa.visible = wyvern.visible = false;
+      cena.add(bruxa, wyvern);
+
+      // Clarão que esconde a troca de modelo
+      const clarao = new T.Sprite(new T.SpriteMaterial(aditivo({ map: luzTex, opacity: 0, depthTest: false })));
+      cena.add(clarao);
 
       // Bola de energia de matéria (carga na boca -> disparo no centro)
       const bolaEnergia = new T.Mesh(
@@ -356,10 +791,6 @@
       bolaEnergia.add(auraBola);
       cena.add(bolaEnergia);
 
-      const { gerarAnime, gerarWyvern } = criarGeradoresDeForma(Q);
-      const formaAnime = gerarAnime();
-      const formaWyvern = gerarWyvern();
-
       let alvos = soltos;
       let ate = 0;
       let mistura = 0;
@@ -369,12 +800,8 @@
       let antes = 0;
       let giro = 0;
       let fluxo = 0;
-      let giroExtra = 0;
-      let risadaAmp = 0;
-      let modoCena = null; // null | 'anime' | 'risada' | 'wyvern' | 'carga' | 'disparo' | 'cobertura' | 'succao'
-      let etapaTempo = 0;
-      let coberturaAtiva = 0;
-      let succaoAtiva = false;
+      let inicioCena = null; // instante em que o evento W começou
+      let faseAtual = '';
       let onStatusChange = null;
 
       const aplicarCores = (pulso) => {
@@ -415,90 +842,281 @@
         ate = performance.now() + segundos * 1000;
       }
 
-      const semearCobertura = () => {
-        for (let i = 0; i < E; i++) {
-          const baseW = formaWyvern[i % formaWyvern.length];
-          coberturaPos[i * 3] = baseW.x + (Math.random() - 0.5) * 2.2;
-          coberturaPos[i * 3 + 1] = baseW.y + (Math.random() - 0.5) * 2.2;
-          coberturaPos[i * 3 + 2] = baseW.z + (Math.random() - 0.5) * 2.2;
-          coberturaVel[i].set(0, 0, 0);
-        }
-        geoCob.attributes.position.needsUpdate = true;
+      // Linha do tempo do evento (em segundos)
+      const FASES = [
+        [0, 'transformação', 'energia'], [0.6, 'bruxa', 'energia'], [2.4, 'risada', 'dourado'],
+        [4.8, 'pose', 'energia'], [6.4, 'beijo', 'vermelho'], [8.7, 'casulo', 'energia'],
+        [10.4, 'rugido', 'vermelho'], [11.7, 'wyvern em voo', 'energia'],
+        [16.2, 'carregando matéria', 'energia'], [17.6, 'disparo', 'vermelho'],
+        [18.4, 'hipernova', 'dourado'], [21.2, 'colapso', 'energia'], [24, 'fusão', 'dourado']
+      ];
+      const FIM = 27;
+      let rugiu = false, som;
+      const rugir = () => {
+        som = som || new AudioContext();
+        som.resume();
+        const a = som.currentTime, ganho = som.createGain(), filtro = som.createBiquadFilter();
+        filtro.frequency.value = 520;
+        ganho.gain.setValueAtTime(0.001, a);
+        ganho.gain.exponentialRampToValueAtTime(0.5, a + 0.15);
+        ganho.gain.exponentialRampToValueAtTime(0.001, a + 1.3);
+        filtro.connect(ganho).connect(som.destination);
+        [62, 67, 93].forEach(freq => {
+          const o = som.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(freq * 1.8, a);
+          o.frequency.exponentialRampToValueAtTime(freq * 0.7, a + 1.3);
+          o.connect(filtro); o.start(a); o.stop(a + 1.35);
+        });
       };
+      const trecho = (s, a, b) => T.MathUtils.smoothstep(s, a, b);
+      const surgir = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
+      const CORES = ['#ffffff', '#27e0c2', '#ff4fd8', '#8b5cff', '#ffd166', '#3aa8ff', '#ff5d6c'].map(c => new T.Color(c));
+
+      const clarear = document.createElement('div');
+      clarear.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0%,#ffd6f5 30%,#8b5cff 70%,#27e0c2 100%)';
+      document.body.appendChild(clarear);
+
+      // Partículas da hipernova
+      const H = 2600;
+      const poeira = Array.from({ length: H }, () => ({
+        d: new T.Vector3().randomDirection(),
+        v: 0.6 + Math.pow(Math.random(), 0.6) * 5,
+        atraso: Math.random()
+      }));
+      const geoNova = new T.BufferGeometry();
+      geoNova.setAttribute('position', new T.BufferAttribute(new Float32Array(H * 3), 3));
+      geoNova.setAttribute('color', new T.BufferAttribute(new Float32Array(poeira.flatMap((_, i) => CORES[i % CORES.length].toArray())), 3));
+      const nova = new T.Points(geoNova, new T.PointsMaterial(aditivo({ map: luzTex, size: 0.17, vertexColors: true })));
+      nova.frustumCulled = false;
+      const ondas = [0, 1, 2].map(i => new T.Mesh(
+        new T.TorusGeometry(1, 0.025, 8, 128),
+        new T.MeshBasicMaterial(aditivo({ color: CORES[i + 1] }))
+      ));
+      const brilhos = [0, 1, 2].map(i => new T.Sprite(new T.SpriteMaterial(aditivo({ map: luzTex, color: CORES[[0, 2, 1][i]], depthTest: false }))));
+      cena.add(nova, ...ondas, ...brilhos);
+
+      // Coração do beijo
+      const forma = new T.Shape();
+      forma.moveTo(0, -1);
+      forma.bezierCurveTo(-1.4, -0.1, -1.3, 1, -0.55, 1);
+      forma.bezierCurveTo(-0.15, 1, 0, 0.7, 0, 0.5);
+      forma.bezierCurveTo(0, 0.7, 0.15, 1, 0.55, 1);
+      forma.bezierCurveTo(1.3, 1, 1.4, -0.1, 0, -1);
+      const geoCor = new T.ExtrudeGeometry(forma, { depth: 0.3, bevelThickness: 0.15, bevelSize: 0.1 }).center();
+      const matCor = new T.MeshBasicMaterial({ color: '#ff3d7f', transparent: true });
+      const coracao = new T.Mesh(geoCor, matCor);
+      const cacos = Array.from({ length: 60 }, (_, i) => {
+        const m = new T.Mesh(geoCor, new T.MeshBasicMaterial({ color: i % 3 ? '#ff3d7f' : '#ffb3d1', transparent: true }));
+        m.dir = new T.Vector3(Math.cos(i * 2.4), Math.sin(i * 2.4), Math.random() - 0.5).multiplyScalar(0.4 + Math.random() * 1.8);
+        cena.add(m);
+        return m;
+      });
+      cena.add(coracao);
+
+      const esconder = () => {
+        [nova, coracao, ...cacos, ...ondas, ...brilhos].forEach(o => { o.visible = false; });
+        clarear.style.opacity = 0;
+        cam.position.x = cam.position.y = 0;
+      };
+      esconder();
 
       function sequenciaAnimeWyvern() {
-        const setFase = (label, classe) => {
-          if (onStatusChange) onStatusChange(label, classe);
-        };
+        if (inicioCena !== null) return;
+        inicioCena = performance.now();
+        faseAtual = '';
+        rugiu = false;
+        ate = mistura = pulo = pulsoTimer = 0;
+        aplicarCores(null);
+      }
 
-        modoCena = 'anime';
-        etapaTempo = 0;
-        succaoAtiva = false;
-        alvos = formaAnime;
-        ate = performance.now() + 18000;
-        aplicarCores('dourado');
-        setFase('forma anime', 'dourado');
+      function encerrarCena() {
+        inicioCena = null;
+        esconder();
+        bruxa.visible = wyvern.visible = false;
+        bolaEnergia.material.opacity = auraBola.material.opacity = clarao.material.opacity = 0;
+        g.visible = nuvem.visible = true;
+        g.scale.setScalar(1);
+        aplicarCores(null);
+        if (onStatusChange) onStatusChange('ouvindo', '');
+        if (api.aoTerminar) api.aoTerminar();
+      }
 
-        setTimeout(() => {
-          if (!modoCena) return;
-          modoCena = 'risada';
-          risadaAmp = 1;
-          pulo = 1;
-          setFase('risada anime', 'dourado');
-        }, 2100);
+      const bocaMundo = new T.Vector3();
+      function animarCena(ms, t) {
+        const s = (ms - inicioCena) / 1000;
+        if (s >= FIM) return encerrarCena();
+        const fase = FASES.filter(f => s >= f[0]).pop();
+        if (fase[1] !== faseAtual) {
+          faseAtual = fase[1];
+          if (onStatusChange) onStatusChange(fase[1], fase[2]);
+        }
+        esconder();
+        const meiaA = cam.position.z * Math.tan(T.MathUtils.degToRad(cam.fov / 2));
+        const meiaL = meiaA * cam.aspect;
 
-        setTimeout(() => {
-          if (!modoCena) return;
-          modoCena = 'wyvern';
-          giroExtra = 18;
-          alvos = formaWyvern;
-          aplicarCores('energia');
-          setFase('wyvern 3d', 'energia');
-        }, 3600);
+        g.visible = s < 0.6 || s >= 24.5;
+        nuvem.visible = false;
+        if (s < 0.6) g.scale.setScalar(Math.max(0.001, 1 - trecho(s, 0, 0.6)));
+        else if (g.visible) {
+          g.scale.setScalar(Math.max(0.001, surgir(trecho(s, 24.5, 26))));
+          g.visible = s > 25.2 || Math.sin(s * 45) > -0.3; // cintila ao materializar
+          aplicarCores('dourado');
+        }
 
-        setTimeout(() => {
-          if (!modoCena) return;
-          modoCena = 'carga';
-          etapaTempo = 0;
-          setFase('carregando matéria', 'energia');
-        }, 5600);
+        // Bruxa: risada, pose e beijo
+        bruxa.visible = s >= 0.6 && s < 8.7;
+        if (bruxa.visible) {
+          const entra = trecho(s, 0.6, 1.5);
+          const riso = trecho(s, 2.4, 2.8) * (1 - trecho(s, 4.4, 4.8));
+          const paty = trecho(s, 4.8, 5.3) * (1 - trecho(s, 8.9, 9.3));
+          const beijo = trecho(s, 6.2, 6.7) * (1 - trecho(s, 8.4, 8.9));
+          const sopro = trecho(s, 7.0, 7.4);
+          const escala = Math.min(1, meiaL / 1.8) * Math.max(0.001, surgir(entra));
+          bruxa.scale.setScalar(escala);
+          bruxa.position.set(0, (0.12 + Math.sin(t * 1.4) * 0.06) * escala, 0);
+          bruxa.rotation.y = (1 - entra) * -Math.PI * 2 + paty * (1 - beijo) * 0.5 + olhar.x * 0.5 + trecho(s, 9.3, 9.8) * Math.PI * 2;
+          bruxa.rotation.z = -paty * 0.045;
+          bruxa.animar(t, riso, paty, beijo, sopro, s > 5.55 && s < 6.15 ? 1 : 0, trecho(s, 5.2, 5.9));
+        }
 
-        setTimeout(() => {
-          if (!modoCena) return;
-          modoCena = 'disparo';
-          etapaTempo = 0;
-          setFase('pulso de matéria', 'vermelho');
-          aplicarCores('vermelho');
-        }, 7300);
+        // Coração voa até a tela e estoura
+        const pertoL = Math.tan(T.MathUtils.degToRad(cam.fov / 2)) * (cam.position.z - 4.5) * cam.aspect;
+        const grande = Math.min(1, pertoL * 0.6);
+        if (s >= 7.2 && s < 8.6) {
+          const k = trecho(s, 7.2, 8.6);
+          bruxa.updateMatrixWorld();
+          coracao.visible = true;
+          coracao.position.copy(bruxa.localToWorld(new T.Vector3(0, 1.13, 0.35))).lerp(new T.Vector3(0, 0, 4.5), k * k);
+          coracao.scale.setScalar((0.08 + k * k * grande) * (1 + Math.sin(t * 14) * 0.08));
+          coracao.rotation.y = Math.sin(t * 5) * 0.3;
+        }
+        if (s >= 8.6 && s < 9.9) {
+          const k = (s - 8.6) / 1.3;
+          cacos.forEach(m => {
+            m.visible = true;
+            m.position.set(0, 0, 4.5).addScaledVector(m.dir, (1 - Math.pow(1 - k, 3)) * pertoL * 1.3);
+            m.position.y -= k * k * 0.5;
+            m.scale.setScalar(grande * 0.16 * (1 - k * 0.6));
+            m.rotation.z = m.dir.x * k * 6;
+            m.material.opacity = 1 - k * k;
+          });
+        }
 
-        setTimeout(() => {
-          if (!modoCena) return;
-          modoCena = 'cobertura';
-          etapaTempo = 0;
-          coberturaAtiva = 1;
-          semearCobertura();
-          setFase('cobertura de partículas', 'energia');
-        }, 8200);
+        // Wyvern surge no lugar da bruxa, abre as asas, ruge e voa
+        const escW = Math.min(0.6, meiaL / 6);
+        wyvern.visible = s >= 8.65 && s < 18.7;
+        if (wyvern.visible) {
+          const P = (x, y, z) => new T.Vector3(x * meiaL, y * meiaA, z);
+          const rota = new T.CatmullRomCurve3([P(0, 0, 0), P(0.45, 0.35, -2), P(-0.15, 0.55, -5), P(-0.65, 0.1, -1),
+            P(-0.3, -0.45, 1.5), P(0.4, -0.4, -0.5), P(0.75, 0.1, -2), P(0.55, 0.35, 0)]);
+          const k = T.MathUtils.lerp(T.MathUtils.clamp((s - 11.7) / 4.5, 0, 1), trecho(s, 11.7, 16.2), 0.6);
+          const pos = rota.getPointAt(k), v = rota.getTangentAt(k), v2 = rota.getTangentAt(Math.min(1, k + 0.04));
+          const decola = trecho(s, 11.6, 12.5), para = trecho(s, 15.4, 16.4);
+          const cobre = 1 - trecho(s, 10, 10.6);
+          const rugido = trecho(s, 10.4, 10.7) * (1 - trecho(s, 11.4, 11.7));
+          const voo = decola * (1 - para);
+          const virar = (a, b, w) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * w;
+          const yawVoo = Math.atan2(v.z, -v.x);
+          const yaw = virar(virar(Math.PI / 2, yawVoo, decola), 0.15, para);
+          const curva = Math.atan2(v.x * v2.z - v.z * v2.x, v.x * v2.x + v.z * v2.z);
+          const subida = -Math.atan2(v.y, Math.hypot(v.x, v.z)) * 0.6;
+          const pitch = T.MathUtils.lerp(subida * decola, Math.atan2(pos.y, pos.x), para);
+          const escG = Math.min(0.8, meiaL / 3.2);
+          const escala = T.MathUtils.lerp(escG, escW, decola) * (0.6 + 0.4 * trecho(s, 8.65, 9.1));
+          wyvern.scale.setScalar(escala * Math.max(0.001, 1 - trecho(s, 18.4, 18.7)));
+          wyvern.position.copy(pos);
+          wyvern.position.y += -Math.sin(t * 7) * 0.14 * voo;
+          wyvern.position.x += Math.sin(t * 47) * 0.04 * rugido;
+          wyvern.rotation.set(T.MathUtils.clamp(curva * 2.5, -0.7, 0.7) * voo, yaw, pitch, 'YZX');
+          const boca = Math.max(rugido, trecho(s, 16.2, 16.6));
+          wyvern.animar(t, trecho(s, 10, 10.7), boca, 0.4 + voo * 2, 3 + decola * 4, cobre, Math.max(0.25 * (1 - cobre), voo), rugido);
+          wyvern.updateMatrixWorld();
+          bocaMundo.copy(wyvern.boca).applyMatrix4(wyvern.matrixWorld);
+          if (s >= 10.5 && !rugiu) { rugiu = true; rugir(); }
+        }
 
-        setTimeout(() => {
-          if (!modoCena) return;
-          modoCena = 'succao';
-          etapaTempo = 0;
-          succaoAtiva = true;
-          setFase('puxando ao núcleo', 'dourado');
-        }, 9700);
+        const u = s - 1.8;
+        // Bola de energia: carrega na boca e é cuspida no meio
+        if (u >= 14.4 && u < 16.6) {
+          const carga = trecho(u, 14.4, 15.8);
+          const tiro = Math.pow(trecho(u, 15.8, 16.6), 2);
+          bolaEnergia.position.copy(bocaMundo).lerp(new T.Vector3(), tiro);
+          bolaEnergia.scale.setScalar(0.15 + carga * (1 + Math.sin(t * 30) * 0.1) + tiro);
+          auraBola.scale.setScalar(2);
+          bolaEnergia.material.opacity = auraBola.material.opacity = 0.9;
+        } else bolaEnergia.material.opacity = auraBola.material.opacity = 0;
 
-        setTimeout(() => {
-          modoCena = null;
-          succaoAtiva = false;
-          coberturaAtiva = 0;
-          bolaEnergia.material.opacity = 0;
-          auraBola.material.opacity = 0;
-          alvos = soltos;
-          ate = 0;
-          aplicarCores(null);
-          setFase('ouvindo', '');
-        }, 11500);
+        // Hipernova, colapso e reconstrução
+        if (u >= 16.6) {
+          const tau = u - 16.6;
+          const abriu = 1 - Math.exp(-tau * 1.6);
+          const p = geoNova.attributes.position;
+          nova.visible = true;
+          nova.material.opacity = 1 - trecho(u, 23.2, 24.4);
+          poeira.forEach((q, i) => {
+            const volta = trecho(u, 19.4 + q.atraso, 21.2 + q.atraso);
+            const raio = q.v * abriu * (1 + tau * 0.06);
+            const giroP = volta * volta * 5;
+            const x = q.d.x * raio, z = q.d.z * raio, alvo = nos[i % N];
+            const a = 1 - volta;
+            p.setXYZ(i,
+              (x * Math.cos(giroP) - z * Math.sin(giroP)) * a + alvo.x * volta,
+              q.d.y * raio * a + alvo.y * volta,
+              (x * Math.sin(giroP) + z * Math.cos(giroP)) * a + alvo.z * volta);
+          });
+          p.needsUpdate = true;
+
+          ondas.forEach((o, i) => {
+            const k = (tau - i * 0.25) / 1.8;
+            o.visible = k > 0 && k < 1;
+            if (!o.visible) return;
+            o.scale.setScalar(0.2 + k * 8);
+            o.rotation.set(i * 0.9, i * 0.6, 0);
+            o.material.opacity = 1 - k;
+          });
+          const puxa = trecho(u, 19.2, 20.6) * (1 - trecho(u, 21.6, 23));
+          brilhos.forEach((b, i) => {
+            const forte = Math.exp(-tau * (1.1 + i * 0.4));
+            b.visible = true;
+            b.scale.setScalar((5 + i * 4) * (0.3 + abriu) * forte + puxa * (3.5 - i) * (1 + Math.sin(t * 9) * 0.08));
+            b.material.opacity = Math.max(forte, puxa * 0.8);
+          });
+          clarear.style.opacity = Math.max(0, 1 - tau / 0.9) * 0.95;
+          const treme = Math.max(0, 1 - tau / 1.2) * 0.25;
+          cam.position.x = (Math.random() - 0.5) * treme;
+          cam.position.y = (Math.random() - 0.5) * treme;
+        }
+
+        // as partículas se unem: duas piscadas douradas antes do BIT surgir
+        const pisca = Math.max(0, 1 - Math.abs(s - 24.1) / 0.22, 1 - Math.abs(s - 24.6) / 0.3);
+        const ouroK = trecho(s, 23.5, 24.1);
+        if (nova.visible) {
+          const c = geoNova.attributes.color;
+          const tom = new T.Color();
+          for (let j = 0; j < H; j++) { tom.copy(CORES[j % CORES.length]).lerp(ouro, ouroK); c.setXYZ(j, tom.r, tom.g, tom.b); }
+          c.needsUpdate = true;
+          nova.material.size = 0.17 + pisca * 0.15;
+        }
+        if (pisca > 0) {
+          brilhos[0].visible = true;
+          brilhos[0].material.color.copy(ouro);
+          brilhos[0].material.opacity = pisca;
+          brilhos[0].scale.setScalar(4 + pisca * 5);
+        } else brilhos[0].material.color.set('#ffffff');
+        if (s > 10.4 && s < 11.7) ondas.forEach((o, j) => {
+          const k = ((s - 10.4) * 1.6 + j / 3) % 1;
+          o.visible = true;
+          o.position.copy(bocaMundo);
+          o.rotation.set(0, 0, 0);
+          o.scale.setScalar(0.2 + k * 3);
+          o.material.opacity = (1 - k) * 0.6;
+        }); else ondas.forEach(o => o.position.set(0, 0, 0));
+
+        const pico = (c, larg) => Math.max(0, 1 - Math.abs(s - c) / larg);
+        clarao.material.opacity = Math.max(pico(0.65, 0.45), pico(8.6, 0.25), pico(8.7, 0.35));
+        clarao.scale.setScalar(3 + clarao.material.opacity * 6);
+        clarao.material.color.set('#c9a8ff');
       }
 
       const olhar = { x: 0, y: 0 };
@@ -517,6 +1135,8 @@
         },
         formar,
         sequenciaAnimeWyvern,
+        emCena: () => inicioCena !== null,
+        aoTerminar: null,
         setStatusCallback(cb) { onStatusChange = cb; }
       };
 
@@ -534,8 +1154,6 @@
         cam.position.z = Math.max(8.8, 8.2 / cam.aspect);
         cam.updateProjectionMatrix();
 
-        etapaTempo += dt;
-
         const voz = Math.min(1, api.volume() * 7);
         const ativo = api.estado !== 'offline';
         energia += ((api.estado === 'falando' ? 0.65 + voz : ativo ? 0.4 : 0) - energia) * 0.06;
@@ -547,17 +1165,7 @@
         const respira = 1 + Math.sin(t * 1.3) * 0.025 + (api.estado === 'ouvindo' ? Math.sin(t * 4) * 0.02 - 0.05 : voz * 0.09);
         rede.scale.setScalar(respira);
 
-        if (giroExtra > 0.01) {
-          nuvem.rotation.y += giroExtra * dt;
-          giroExtra *= Math.pow(0.18, dt);
-        } else {
-          nuvem.rotation.y += (0 - nuvem.rotation.y) * 0.04;
-        }
-
-        const tremorRisada = risadaAmp > 0 ? Math.sin(t * 48) * 0.08 * risadaAmp : 0;
-        risadaAmp = Math.max(0, risadaAmp - dt * 0.85);
-
-        g.position.y = Math.sin(t * 0.9) * 0.08 + tremorRisada;
+        g.position.y = Math.sin(t * 0.9) * 0.08;
         g.rotation.y += (olhar.x * 0.6 - g.rotation.y) * 0.05;
         g.rotation.x += (olhar.y * 0.35 - g.rotation.x) * 0.05;
 
@@ -583,10 +1191,6 @@
           const a = ang + t * (0.08 + (i % 5) * 0.012);
           let y = ((y0 + 2.5 + t * (0.08 + energia * 0.2)) % 5) - 2.5;
           let d = raio * (api.estado === 'ouvindo' ? 0.85 : 1);
-          if (succaoAtiva) {
-            d *= 0.25;
-            y *= 0.25;
-          }
           pos.setXYZ(i, Math.cos(a) * d, y, Math.sin(a) * d);
         });
         pos.needsUpdate = true;
@@ -599,66 +1203,15 @@
         }
         if (pulsoTimer > 0) {
           pulsoTimer -= dt;
-          if (pulsoTimer <= 0 && !modoCena) aplicarCores(null);
-        }
-
-        // Bola de energia na boca do wyvern -> disparo no centro
-        if (modoCena === 'carga') {
-          const prog = Math.min(1, etapaTempo / 1.65);
-          bolaEnergia.position.set(0, 0.92 + tremorRisada, 2.05 + prog * 0.45);
-          const escala = 0.25 + prog * 2.6;
-          bolaEnergia.scale.setScalar(escala);
-          auraBola.scale.setScalar(3.2 * escala);
-          bolaEnergia.material.opacity = 0.85;
-          auraBola.material.opacity = 0.8;
-        } else if (modoCena === 'disparo') {
-          const prog = Math.min(1, etapaTempo / 0.85);
-          bolaEnergia.position.lerpVectors(new T.Vector3(0, 0.95, 2.4), new T.Vector3(0, 0, 0), prog);
-          const escala = 2.85 + prog * 4.5;
-          bolaEnergia.scale.setScalar(escala);
-          auraBola.scale.setScalar(4.0 * escala);
-          bolaEnergia.material.opacity = 1 - prog * 0.35;
-          auraBola.material.opacity = 1 - prog * 0.35;
-        } else {
-          bolaEnergia.material.opacity += (0 - bolaEnergia.material.opacity) * 0.15;
-          auraBola.material.opacity += (0 - auraBola.material.opacity) * 0.15;
-        }
-
-        // Cobertura e sucção gravitacional
-        if (coberturaAtiva > 0) {
-          const pArr = geoCob.attributes.position.array;
-          for (let i = 0; i < E; i++) {
-            const ix = i * 3;
-            const px = pArr[ix];
-            const py = pArr[ix + 1];
-            const pz = pArr[ix + 2];
-            if (succaoAtiva) {
-              coberturaVel[i].x += (-px * 4.5) * dt;
-              coberturaVel[i].y += (-py * 4.5) * dt;
-              coberturaVel[i].z += (-pz * 4.5) * dt;
-              coberturaVel[i].multiplyScalar(0.92);
-              pArr[ix] += coberturaVel[i].x * dt;
-              pArr[ix + 1] += coberturaVel[i].y * dt;
-              pArr[ix + 2] += coberturaVel[i].z * dt;
-            } else {
-              const target = formaWyvern[i % formaWyvern.length];
-              pArr[ix] += (target.x * 1.15 - px) * 0.08;
-              pArr[ix + 1] += (target.y * 1.15 - py) * 0.08;
-              pArr[ix + 2] += (target.z * 1.15 - pz) * 0.08;
-            }
-          }
-          geoCob.attributes.position.needsUpdate = true;
-          cobertura.material.opacity = succaoAtiva ? Math.max(0, 0.9 - etapaTempo * 0.45) : 0.82;
-        } else {
-          cobertura.material.opacity = 0;
+          if (pulsoTimer <= 0) aplicarCores(null);
         }
 
         const formado = ms < ate;
         mistura += ((formado ? 1 : 0) - mistura) * 0.085;
         const onde = nuvem.geometry.attributes.position;
         soltos.forEach((s, i) => {
-          const d = succaoAtiva ? s : (formado ? alvos[i] : s);
-          const k = succaoAtiva ? 0.14 : (0.055 + (i % 7) * 0.014);
+          const d = formado ? alvos[i] : s;
+          const k = 0.055 + (i % 7) * 0.014;
           onde.setXYZ(
             i,
             onde.getX(i) + (d.x - onde.getX(i)) * k,
@@ -670,10 +1223,12 @@
         nuvem.material.opacity = mistura;
         nuvem.material.color.copy(centro.material.color);
 
-        // Retorno do corpo original do BIT
-        const escalaNucleo = succaoAtiva ? Math.min(1, 0.35 + etapaTempo * 0.45) : (1 - mistura * 0.82);
-        g.scale.setScalar(escalaNucleo);
-        g.position.z = succaoAtiva ? 0 : (-mistura * 3.5);
+        // Corpo original do BIT
+        const alvoEscala = 1 - mistura * 0.82;
+        g.scale.setScalar(g.scale.x + (alvoEscala - g.scale.x) * 0.18);
+        g.position.z = -mistura * 3.5;
+
+        if (inicioCena !== null) animarCena(ms, t);
 
         r.render(cena, cam);
       });
@@ -760,8 +1315,11 @@
       textEl.classList.remove('visible');
     }, 4200);
 
+    avatar.aoTerminar = () => textEl.classList.remove('visible');
+
     // Clique simples: ciclo de pulsos/transmissões
     canvas.addEventListener('click', () => {
+      if (avatar.emCena()) return;
       const atual = cicloCliques[passoClique % cicloCliques.length];
       passoClique++;
       statusEl.className = `status ${atual.pulso}`;
@@ -771,18 +1329,20 @@
       falar(mensagens[atual.msgIndex].text, 4200);
     });
 
-    // Duplo clique ou tecla W: sequência Anime -> Risada -> Wyvern -> Carga -> Disparo -> Cobertura -> Sucção -> BIT
-    canvas.addEventListener('dblclick', () => {
-      textEl.textContent = 'Sequência de metamorfose: Anime → Risada → Wyvern → Matéria → Sucção → BIT.';
+    // Duplo clique ou tecla W: BIT -> Bruxa -> Risada -> Wyvern -> Pulso -> BIT
+    function iniciarEvento() {
+      if (avatar.emCena()) return;
+      clearTimeout(captionTimer);
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      clearTimeout(captionTimer);
+      avatar.estado = 'ouvindo';
+      textEl.textContent = 'Metamorfose: BIT → Bruxa → Wyvern → BIT';
       textEl.classList.add('visible');
       avatar.sequenciaAnimeWyvern();
-    });
+    }
+    canvas.addEventListener('dblclick', iniciarEvento);
     addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'w') {
-        textEl.textContent = 'Sequência de metamorfose: Anime → Risada → Wyvern → Matéria → Sucção → BIT.';
-        textEl.classList.add('visible');
-        avatar.sequenciaAnimeWyvern();
-      }
+      if (e.key.toLowerCase() === 'w' && !e.repeat) iniciarEvento();
     });
   </script>
 </body>
