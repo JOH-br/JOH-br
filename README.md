@@ -36,7 +36,14 @@
 
 ## Inteligência Artificial e Engenharia de Prompt
 
-[![Engenharia de Prompt](https://img.shields.io/badge/Engenharia_de_Prompt-1A1B27?style=for-the-badge&logo=probot&logoColor=00f0ff)](https://img.shields.io/badge/Engenharia_de_Prompt-1A1B27?style=for-the-badge&logo=probot&logoColor=00f0ff)](https://www.promptingguide.ai/) [![Claude](https://img.shields.io/badge/Claude-D97757?style=for-the-badge&logo=claude&logoColor=white)](https://img.shields.io/badge/Claude-D97757?style=for-the-badge&logo=claude&logoColor=white)](https://claude.ai/) [![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://img.shields.io/badge/Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://gemini.google.com/) [![GitHub Copilot](https://img.shields.io/badge/GitHub_Copilot-000000?style=for-the-badge&logo=githubcopilot&logoColor=white)](https://img.shields.io/badge/GitHub_Copilot-000000?style=for-the-badge&logo=githubcopilot&logoColor=white)](https://github.com/features/copilot) [![ChatGPT](https://img.shields.io/badge/ChatGPT-10A37F?style=for-the-badge&logo=openai&logoColor=white)](https://img.shields.io/badge/ChatGPT-10A37F?style=for-the-badge&logo=openai&logoColor=white)](https://chatgpt.com/) [![++](https://img.shields.io/badge/%2B%2B-0E75B6?style=for-the-badge)](https://img.shields.io/badge/%2B%2B-0E75B6?style=for-the-badge)](https://github.com/JOH-br)
+<div align="center">
+  [![Engenharia de Prompt](https://img.shields.io/badge/Engenharia_de_Prompt-1A1B27?style=for-the-badge&logo=probot&logoColor=00f0ff)](https://www.promptingguide.ai/)
+  [![Claude](https://img.shields.io/badge/Claude-D97757?style=for-the-badge&logo=claude&logoColor=white)](https://claude.ai/)
+  [![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://gemini.google.com/)
+  [![GitHub Copilot](https://img.shields.io/badge/GitHub_Copilot-000000?style=for-the-badge&logo=githubcopilot&logoColor=white)](https://github.com/features/copilot)
+  [![ChatGPT](https://img.shields.io/badge/ChatGPT-10A37F?style=for-the-badge&logo=openai&logoColor=white)](https://chatgpt.com/)
+  [![++](https://img.shields.io/badge/%2B%2B-0E75B6?style=for-the-badge)](https://github.com/JOH-br/blob/main/ai-icons.svg)
+</div>
 
 ---
 
@@ -44,7 +51,7 @@
 
 | *Estatísticas* | *Linguagens mais usadas* |
 | :---: | :---: |
-| <a href="https://github.com/JOH-br"><img src="https://github-readme-stats-fast.vercel.app/api?username=JOH-br&show_icons=true&hide_rank=true&theme=tokyonight&include_all_commits=true&count_private=true&locale=pt-br&border_radius=10" height="175" alt="GitHub Stats" /></a> | <a href="https://github.com/JOH-br"><img src="https://github-readme-stats-fast.vercel.app/api/top-langs/?username=JOH-br&layout=compact&langs_count=8&theme=tokyonight&locale=pt-br&border_radius=10" height="175" alt="Top Linguagens" /></a> |
+| [![GitHub Stats](https://github-readme-stats-fast.vercel.app/api?username=JOH-br&show_icons=true&theme=tokyonight&include_all_commits=true&count_private=true&locale=pt-br&border_radius=10)](https://github.com/JOH-br) | [![Top Linguagens](https://github-readme-stats-fast.vercel.app/api/top-langs/?username=JOH-br&layout=compact&langs_count=8&theme=tokyonight&locale=pt-br&border_radius=10)](https://github.com/JOH-br) |
 
 <div align="center">
   <a href="https://github.com/JOH-br">
