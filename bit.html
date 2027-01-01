@@ -7,144 +7,269 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #05070e;
+      background: radial-gradient(circle at 50% 45%, #16143a 0%, #090a1a 60%, #04050d 100%);
       color: #e6edf3;
       font-family: 'Segoe UI', system-ui, sans-serif;
       overflow: hidden;
+      height: 100vh;
     }
-    canvas { display: block; }
+    canvas#bit-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .status {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #27e0c2;
+      letter-spacing: 0.5px;
+      user-select: none;
+    }
+    .status::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #27e0c2;
+      box-shadow: 0 0 10px #27e0c2;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
     .hud {
-      position: absolute;
-      bottom: 32px;
+      position: fixed;
+      bottom: 26px;
       left: 50%;
       transform: translateX(-50%);
       width: min(760px, 92vw);
-      background: rgba(11, 15, 25, 0.78);
-      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(11, 13, 31, 0.72);
+      border: 1px solid rgba(139, 124, 255, 0.4);
       border-radius: 16px;
-      padding: 20px 26px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 0 40px rgba(0, 240, 255, 0.12);
+      padding: 18px 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 40px rgba(39, 224, 194, 0.12);
     }
     .hud h1 {
-      font-size: 1rem;
+      font-size: 0.9rem;
       letter-spacing: 2px;
-      color: #00f0ff;
+      color: #27e0c2;
       margin-bottom: 8px;
       text-transform: uppercase;
     }
     .hud p {
       font-size: 0.95rem;
       line-height: 1.55;
-      color: #c9d1d9;
-      min-height: 52px;
+      color: #d6deeb;
+      min-height: 48px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
     }
     .btn {
-      margin-top: 12px;
-      background: transparent;
-      border: 1px solid #7f52ff;
-      color: #c3b1ff;
+      background: rgba(139, 124, 255, 0.12);
+      border: 1px solid rgba(139, 124, 255, 0.55);
+      color: #e2dcff;
       padding: 8px 16px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.85rem;
       transition: 0.2s;
     }
-    .btn:hover { background: rgba(127, 82, 255, 0.2); }
+    .btn:hover {
+      background: rgba(39, 224, 194, 0.18);
+      border-color: #27e0c2;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
+  <div class="status" id="status-label">ouvindo</div>
+  <canvas id="bit-canvas"></canvas>
+
   <div class="hud">
     <h1>BIT — Sabedoria Unificada</h1>
     <p id="bit-text"></p>
-    <button class="btn" onclick="nextMessage()">Próxima transmissão do BIT</button>
+    <div class="actions">
+      <button class="btn" onclick="nextMessage()">Próxima transmissão</button>
+      <button class="btn" onclick="formarSimbolo('BIT')">Formar "BIT" em partículas</button>
+      <button class="btn" onclick="avatar.reagir(true)">Pulso Dourado</button>
+    </div>
   </div>
 
   <script type="importmap">
     { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
   </script>
   <script type="module">
-    import * as THREE from 'three';
+    import * as T from 'three';
+
+    // Sabedoria compartilhada: avatar.js original adaptado para GitHub Pages
+    function criarAvatar(canvas) {
+      const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      const cena = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .1, 50);
+      const g = new T.Group(), rede = new T.Group(); cena.add(g); g.add(rede);
+      const cor = new T.Color('#8b7cff'), destaque = new T.Color('#27e0c2'), ouro = new T.Color('#ffd98a');
+
+      const tela = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), ctx = tela.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      [[0, 1], [.18, .85], [.45, .22], [1, 0]].forEach(([p, a]) => grad.addColorStop(p, `rgba(255,255,255,${a})`));
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 128);
+      const luzTex = new T.CanvasTexture(tela);
+      const aditivo = o => ({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...o });
+      const halo = (tam, opacity, pai = g) => { const s = new T.Sprite(new T.SpriteMaterial(aditivo({ map: luzTex, opacity }))); s.scale.setScalar(tam); pai.add(s); return s; };
+
+      // núcleo
+      const aura = halo(3.6, .35), centro = halo(1.25, .95);
+      const cristal = new T.LineSegments(new T.EdgesGeometry(new T.IcosahedronGeometry(.48, 0)), new T.LineBasicMaterial(aditivo({ opacity: .95 })));
+      const casca = new T.LineSegments(new T.EdgesGeometry(new T.DodecahedronGeometry(.72, 0)), new T.LineBasicMaterial(aditivo({ opacity: .45 })));
+      g.add(cristal, casca);
+
+      // rede de saberes: espiral de Fibonacci com 90 nós ligados aos vizinhos
+      const N = 90, nos = Array.from({ length: N }, (_, i) => {
+        const y = 1 - 2 * (i + .5) / N, raio = Math.sqrt(1 - y * y), a = i * 2.39996, d = 1.55 + (i % 3) * .09;
+        return new T.Vector3(Math.cos(a) * raio * d, y * d, Math.sin(a) * raio * d);
+      });
+      const pares = [];
+      nos.forEach((a, i) => nos.map((b, j) => [a.distanceTo(b), j]).sort((p, q) => p[0] - q[0]).slice(1, 4).forEach(([, j]) => { if (!pares.some(p => p[0] === j && p[1] === i)) pares.push([i, j]); }));
+      const linhas = new T.LineSegments(new T.BufferGeometry().setFromPoints(pares.flatMap(([i, j]) => [nos[i], nos[j]])), new T.LineBasicMaterial(aditivo({ opacity: .22 })));
+      const pontos = new T.Points(new T.BufferGeometry().setFromPoints(nos), new T.PointsMaterial(aditivo({ map: luzTex, size: .2 })));
+      rede.add(linhas, pontos);
+
+      // pulsos: o saber sai do núcleo, chega a um ponto da rede e passa ao vizinho
+      const pulsos = Array.from({ length: 18 }, (_, i) => ({ s: halo(.22, .9, rede), fase: i / 18, par: pares[(i * 29) % pares.length] }));
+
+      // anéis de astrolábio com marcadores
+      const aneis = [[2.05, 1.25, 0], [2.2, .5, .8], [2.35, 1.9, -.6]].map(([raio, rx, ry]) => {
+        const eixo = new T.Group(), anel = new T.Group(); eixo.rotation.set(rx, ry, 0); eixo.add(anel); g.add(eixo);
+        anel.add(new T.Mesh(new T.TorusGeometry(raio, .008, 6, 160), new T.MeshBasicMaterial(aditivo({ opacity: .55 }))));
+        const marcas = [0, 2.1, 4.2].map(a => { const m = halo(.3, 1, anel); m.position.set(Math.cos(a) * raio, Math.sin(a) * raio, 0); return m; });
+        return { anel, marcas };
+      });
+
+      // poeira de ideias subindo em espiral
+      const P = 260, base = Array.from({ length: P }, () => [Math.random() * 6.283, 1.7 + Math.random() * 1.1, Math.random() * 5 - 2.5]);
+      const geoPo = new T.BufferGeometry(); geoPo.setAttribute('position', new T.BufferAttribute(new Float32Array(P * 3), 3));
+      const po = new T.Points(geoPo, new T.PointsMaterial(aditivo({ map: luzTex, size: .07, opacity: .7 }))); g.add(po);
+
+      const pintar = bom => {
+        const principal = bom === false ? new T.Color('#ff5d6c') : cor, luz = bom === true ? ouro : destaque;
+        [aura, casca, linhas].forEach(o => o.material.color.copy(principal));
+        [centro, cristal, pontos, po, ...pulsos.map(p => p.s)].forEach(o => o.material.color.copy(luz));
+        aneis.forEach(a => { a.anel.children[0].material.color.copy(principal); a.marcas.forEach(m => m.material.color.copy(luz)); });
+      };
+      const acender = (c, hex) => { c.set(hex); const h = c.getHSL({}); c.setHSL(h.h, Math.max(h.s, .5), Math.max(h.l, .58)); };
+      pintar();
+
+      // forma: partículas desenham um sinal, número ou palavra e depois voltam ao núcleo
+      const Q = 900, soltos = Array.from({ length: Q }, () => new T.Vector3().randomDirection().multiplyScalar(1.6));
+      const nuvem = new T.Points(new T.BufferGeometry().setFromPoints(soltos), new T.PointsMaterial(aditivo({ map: luzTex, size: .13, opacity: 0 })));
+      cena.add(nuvem);
+      let alvos = soltos, ate = 0, mistura = 0;
+      function formar(texto, segundos = 4.5) {
+        const t = [...String(texto).trim()].slice(0, 8).join(''); if (!t) return;
+        const c = Object.assign(document.createElement('canvas'), { width: 360, height: 180 }), x = c.getContext('2d', { willReadFrequently: true });
+        let corpo = 150; do x.font = `800 ${corpo}px system-ui`; while (x.measureText(t).width > 340 && (corpo -= 6) > 30);
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 180, 95);
+        const d = x.getImageData(0, 0, 360, 180).data, cheios = [];
+        for (let py = 0; py < 180; py += 3) for (let px = 0; px < 360; px += 3) if (d[(py * 360 + px) * 4 + 3] > 128) cheios.push(new T.Vector3((px - 180) / 75, (90 - py) / 75, 0));
+        if (!cheios.length) return;
+        alvos = soltos.map((_, i) => cheios[Math.floor(i * cheios.length / Q)]); ate = performance.now() + segundos * 1000;
+      }
+
+      const olhar = { x: 0, y: 0 };
+      addEventListener('pointermove', e => { olhar.x = e.clientX / innerWidth - .5; olhar.y = e.clientY / innerHeight - .5; });
+      let pulo = 0, energia = 0, antes = 0, giro = 0, fluxo = 0;
+      const api = {
+        estado: 'ouvindo',
+        volume: () => 0,
+        reagir(ok) { pulo = 1; pintar(ok); },
+        formar,
+        vestir(a) { acender(cor, a.corPrincipal); acender(destaque, a.corDestaque); pintar(); }
+      };
+
+      r.setAnimationLoop(ms => {
+        const t = ms / 1000, dt = Math.min(.05, t - antes), w = canvas.clientWidth, h = canvas.clientHeight; antes = t;
+        if (!w || !h) return;
+        r.setPixelRatio(devicePixelRatio); r.setSize(w, h, false);
+        cam.aspect = w / h; cam.position.z = Math.max(8.6, 7.9 / cam.aspect); cam.updateProjectionMatrix();
+        const voz = Math.min(1, api.volume() * 7), ativo = api.estado !== 'offline';
+        energia += ((api.estado === 'falando' ? .6 + voz : ativo ? .4 : 0) - energia) * .06;
+        giro += dt * (.12 + energia * .35); fluxo += dt * (.18 + energia * .7);
+        rede.rotation.y = giro; rede.rotation.x = Math.sin(t * .23) * .25;
+        const respira = 1 + Math.sin(t * 1.3) * .025 + (api.estado === 'ouvindo' ? Math.sin(t * 4) * .02 - .05 : voz * .09);
+        rede.scale.setScalar(respira);
+        g.position.y = Math.sin(t * .9) * .08;
+        g.rotation.y += (olhar.x * .6 - g.rotation.y) * .05; g.rotation.x += (olhar.y * .35 - g.rotation.x) * .05;
+        centro.scale.setScalar(1.25 + Math.sin(t * 2.1) * .08 + voz * .9);
+        aura.scale.setScalar(3.6 + Math.sin(t * 1.1) * .25 + energia * 1.2);
+        cristal.rotation.set(t * .5, t * .7, 0); casca.rotation.set(-t * .25, -t * .18, t * .12);
+        aneis.forEach((a, i) => a.anel.rotation.z = giro * (i % 2 ? -2.2 : 1.7) + i);
+        pulsos.forEach(p => {
+          const v = fluxo + p.fase, k = v % 1, volta = Math.floor(v);
+          p.par = pares[(volta * 37 + Math.round(p.fase * 18) * 29) % pares.length];
+          const [a, b] = p.par;
+          if (k < .5) p.s.position.copy(nos[a]).multiplyScalar(k * 2); else p.s.position.lerpVectors(nos[a], nos[b], (k - .5) * 2);
+          p.s.material.opacity = Math.sin(k * Math.PI);
+        });
+        const pos = geoPo.attributes.position;
+        base.forEach(([ang, raio, y0], i) => {
+          const a = ang + t * (.08 + (i % 5) * .012), y = ((y0 + 2.5 + t * (.08 + energia * .2)) % 5) - 2.5, d = raio * (api.estado === 'ouvindo' ? .85 : 1);
+          pos.setXYZ(i, Math.cos(a) * d, y, Math.sin(a) * d);
+        });
+        pos.needsUpdate = true;
+        if (pulo > 0) {
+          pulo -= dt * .8; const onda = Math.sin(Math.max(0, pulo) * Math.PI);
+          rede.scale.multiplyScalar(1 + onda * .16); aura.scale.multiplyScalar(1 + onda * .5);
+          if (pulo <= 0) pintar();
+        }
+        const formado = ms < ate; mistura += ((formado ? 1 : 0) - mistura) * .07;
+        const onde = nuvem.geometry.attributes.position;
+        soltos.forEach((s, i) => { const d = formado ? alvos[i] : s, k = .04 + (i % 7) * .012; onde.setXYZ(i, onde.getX(i) + (d.x - onde.getX(i)) * k, onde.getY(i) + (d.y - onde.getY(i)) * k, onde.getZ(i) + (d.z - onde.getZ(i)) * k); });
+        onde.needsUpdate = true; nuvem.material.opacity = mistura; nuvem.material.color.copy(centro.material.color);
+        g.scale.setScalar(1 - mistura * .65); g.position.z = -mistura * 3;
+        r.render(cena, cam);
+      });
+      return api;
+    }
+
+    const avatar = criarAvatar(document.getElementById('bit-canvas'));
+    window.avatar = avatar;
+    window.formarSimbolo = (txt) => avatar.formar(txt, 4.5);
 
     const messages = [
-      "Saudações. Eu sou o BIT, o campo astral que unifica a jornada de Johnatas entre engenharia, dados, estratégia e código.",
-      "Ele constrói soluções completas — de HTML5, CSS3, JS, TS, React, Vue e Three.js até sistemas em Rust, Go, Kotlin, Python, SQL e Node.js.",
-      "Atualmente cursa Administração (dez/2028) e Engenharia de Dados (dez/2029), conectando gestão operacional com arquitetura analítica.",
-      "No horizonte até 2031: Pós em Cibersegurança & Proteção de Dados, Ciência de Dados & Big Data, e MBAs em Logística e Lean Seis Sigma.",
-      "E até 2033, o próximo marco: Mestrado em Estatística Avançada. A matemática como linguagem final da sabedoria unificada."
+      { text: "Saudações. Eu sou o BIT, a sabedoria unificada que sintetiza a jornada de Johnatas entre engenharia, dados, estratégia e código.", tag: "BIT" },
+      { text: "Ele constrói soluções completas — de HTML5, CSS3, JS, TS, React, Vue, Redux e Three.js até sistemas em Rust, Go, Kotlin, Python, SQL e Node.js.", tag: "CODE" },
+      { text: "Atualmente cursa Administração (dez/2028) e Engenharia de Dados (dez/2029), conectando gestão operacional com arquitetura analítica.", tag: "2028/29" },
+      { text: "Até dez/2030: Pós em Cibersegurança, Governança & Proteção de Dados, Pós em Ciência de Dados & Big Data, e MBAs em Logística e Lean Seis Sigma.", tag: "2030" },
+      { text: "E até dez/2032, o próximo marco: Mestrado em Estatística Avançada — unido diretamente à Pós de Ciência de Dados & Big Data.", tag: "2032" }
     ];
     let idx = 0;
     const textEl = document.getElementById('bit-text');
+    const statusEl = document.getElementById('status-label');
+    textEl.textContent = messages[0].text;
+
     window.nextMessage = () => {
       idx = (idx + 1) % messages.length;
-      textEl.textContent = messages[idx];
+      textEl.textContent = messages[idx].text;
+      avatar.estado = 'falando';
+      statusEl.textContent = 'transmitindo';
+      avatar.reagir(true);
+      avatar.formar(messages[idx].tag, 3.2);
+      setTimeout(() => {
+        avatar.estado = 'ouvindo';
+        statusEl.textContent = 'ouvindo';
+      }, 3200);
     };
-    textEl.textContent = messages[0];
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
-    camera.position.z = 5.2;
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(devicePixelRatio);
-    document.body.appendChild(renderer.domElement);
-
-    // Núcleo do BIT (Octaedro luminoso)
-    const coreGeo = new THREE.OctahedronGeometry(0.75, 0);
-    const coreMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true });
-    const core = new THREE.Mesh(coreGeo, coreMat);
-    scene.add(core);
-
-    const innerCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.38, 1),
-      new THREE.MeshBasicMaterial({ color: 0x7f52ff, wireframe: false, transparent: true, opacity: 0.85 })
-    );
-    scene.add(innerCore);
-
-    // Anéis astrais
-    const ring1 = new THREE.Mesh(
-      new THREE.TorusGeometry(1.45, 0.012, 16, 100),
-      new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.65 })
-    );
-    ring1.rotation.x = Math.PI / 2.6;
-    scene.add(ring1);
-
-    const ring2 = new THREE.Mesh(
-      new THREE.TorusGeometry(1.9, 0.01, 16, 100),
-      new THREE.MeshBasicMaterial({ color: 0x7f52ff, transparent: true, opacity: 0.5 })
-    );
-    ring2.rotation.y = Math.PI / 3;
-    scene.add(ring2);
-
-    // Campo de estrelas / partículas astrais
-    const starCount = 1400;
-    const positions = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount * 3; i++) {
-      positions[i] = (Math.random() - 0.5) * 18;
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x9fd8ff, size: 0.025 }));
-    scene.add(stars);
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
-
-    function animate() {
-      requestAnimationFrame(animate);
-      core.rotation.y += 0.008;
-      core.rotation.x += 0.004;
-      innerCore.rotation.y -= 0.012;
-      ring1.rotation.z += 0.005;
-      ring2.rotation.x += 0.004;
-      stars.rotation.y += 0.0004;
-      renderer.render(scene, camera);
-    }
-    animate();
   </script>
 </body>
 </html>
