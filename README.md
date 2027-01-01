@@ -8,12 +8,11 @@
 <div align="center">
   <!-- Subtítulo Dinâmico (Typing SVG) -->
   <a href="https://github.com/JOH-br">
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3000&pause=1000&color=00F0FF&center=true&vCenter=true&width=700&lines=Full-Stack+%26+Systems+Developer;Creative+Coding+%7C+Three.js+%7C+SVG+Procedural;Engenharia+de+Prompt+%26+Automa%C3%A7%C3%A3o+com+IA;Do+Front-end+interativo+a+Rust%2C+Go+e+Python" alt="Typing SVG" />
+    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3000&pause=1000&color=00F0FF&center=true&vCenter=true&width=720&lines=Full-Stack+%26+Systems+Developer;Creative+Coding+%7C+Three.js+%7C+SVG+Procedural;Engenharia+de+Prompt+%26+Automa%C3%A7%C3%A3o+com+IA;Do+Front-end+interativo+a+Rust%2C+Go+e+Python" alt="Typing SVG" />
   </a>
 </div>
 
 <div align="center">
-  <!-- Badges de Ação / Contato -->
   <a href="https://github.com/JOH-br">
     <img src="https://komarev.com/ghpvc/?username=JOH-br&label=VISUALIZACOES&color=0e75b6&style=for-the-badge" alt="Visualizações do Perfil" />
   </a>
